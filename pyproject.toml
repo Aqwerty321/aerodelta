@@ -1,0 +1,28 @@
+[project]
+name = "aerodelta"
+version = "0.1.0"
+description = "AeroΔ — contraction-certified grey-box digital twin for aero-piston MALE-UAV engines (SIH26054)."
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "websockets>=12",
+    "torch>=2.2",
+    "onnxruntime>=1.17",
+    "onnxscript>=0.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

@@ -1,0 +1,41 @@
+# AeroΔ canonical signal dictionary  (source of truth for decode + twin I/O)
+# Versioned: bump `schema_version` on any breaking change; the DBC hash is
+# carried on every frame so a replay uses the same interpretation.
+
+schema_version: "1.0"
+dbc: config/engine.dbc
+sample_rate_hz: 20          # plant/telemetry cadence
+health_rate_hz: 1           # PHM inference cadence
+
+# Inputs the twin is conditioned on (exogenous mission/environment).
+inputs:
+  throttle:   {msg: ENGINE_SPEED, signal: THROTTLE, unit: "%"}
+  altitude:   {msg: ENVIRONMENT,  signal: ALTITUDE, unit: m}
+  airspeed:   {msg: ENVIRONMENT,  signal: AIRSPEED, unit: m/s}
+  oat:        {msg: ENVIRONMENT,  signal: OAT,      unit: degC}
+
+# Measured outputs the twin predicts (residual channels).
+measurements:
+  rpm:        {msg: ENGINE_SPEED, signal: RPM,       unit: rpm,  redline: 6000, twin_state: omega}
+  map_kpa:    {msg: ENGINE_SPEED, signal: MAP,       unit: kPa,  twin_state: p_m}
+  cht:        {msg: CYL_HEAD_TEMP, signals: [CHT1, CHT2, CHT3, CHT4], unit: degC, redline: 135, twin_state: T_cht}
+  egt:        {msg: EXH_GAS_TEMP,  signals: [EGT1, EGT2, EGT3, EGT4], unit: degC, redline: 880, twin_state: T_egt}
+  oil_temp:   {msg: OIL_SYSTEM,   signal: OIL_TEMP,  unit: degC, redline: 130, twin_state: T_oil}
+  oil_press:  {msg: OIL_SYSTEM,   signal: OIL_PRESS, unit: bar,  floor: 0.8,  algebraic: true}
+  fuel_flow:  {msg: FUEL_ELEC,    signal: FUEL_FLOW, unit: L/h}
+  bus_volt:   {msg: FUEL_ELEC,    signal: BUS_VOLT,  unit: V,    floor: 11.5}
+  vib_feat:   {msg: FUEL_ELEC,    signal: VIB_FEAT,  unit: g}
+
+# Integrity / quality: every frame carries these.
+quality:
+  seq:       {msg: QUALITY, signal: SEQ}
+  flags:     {msg: QUALITY, signal: QUAL_FLAGS, bits: {0: stale, 1: dropout, 2: out_of_range, 3: decode_fail}}
+  dbc_hash:  {msg: QUALITY, signal: DBC_HASH}
+  rules:
+    stale_after_ms: 250        # mark stale if no update within
+    dropout_gap_ms: 500        # mark dropout / trigger fail-safe buffer
+    range_check: true          # flag values outside [min,max] in the DBC
+
+# Twin state vector order (must match model code).
+twin_states: [T_egt, T_cht, T_oil, omega]
+tau_seconds: {T_egt: 2.0, T_cht: 20.0, T_oil: 90.0, omega: 0.3}

@@ -1,0 +1,69 @@
+# AeroΔ fault library — physical injection parameters (not additive noise).
+# Each fault perturbs a named health parameter in the plant; the twin never
+# sees these values — it must recover them from residuals (theta-inversion).
+# theta nominal = 1.0 (healthy). Profiles define how the parameter evolves.
+
+schema_version: "1.0"
+
+# Reusable degradation profiles over mission time.
+profiles:
+  step:     {type: step,   t_onset_s: 300}
+  ramp:     {type: ramp,   t_onset_s: 300, t_full_s: 1500}   # gradual wear
+  intermittent: {type: intermittent, period_s: 3.0, duty: 0.15}
+
+faults:
+  # ---- four DEEP faults (implemented first) ----
+  cooling_degradation:
+    deep: true
+    param: eta_c                 # cooling effectiveness multiplier
+    healthy: 1.0
+    end_of_life: 0.55            # failure threshold on the health index
+    injection: {profile: ramp, target: 0.60}
+    signature_channel: cht       # slow rise, tau ~ 20 s
+    prognosis_eligible: true     # wear -> RUL applies
+
+  injector_restriction:
+    deep: true
+    param: c_inj                 # per-cylinder injector flow coeff
+    cylinder: 2
+    healthy: 1.0
+    end_of_life: 0.70
+    injection: {profile: ramp, target: 0.78}
+    signature_channel: egt       # lean -> EGT up on that cylinder + RPM sag
+    prognosis_eligible: true
+
+  lubrication_degradation:
+    deep: true
+    param: mu_f                  # friction / oil-loss multiplier (inverse health)
+    healthy: 1.0
+    end_of_life: 1.60
+    injection: {profile: ramp, target: 1.45}
+    signature_channel: [oil_temp, oil_press]   # temp up, pressure down; very slow
+    prognosis_eligible: true
+
+  cylinder_misfire:
+    deep: true
+    param: eta_comb              # combustion efficiency, intermittent
+    cylinder: 3
+    healthy: 1.0
+    injection: {profile: intermittent, target: 0.35}
+    signature_channel: [vib_feat, egt, rpm]    # torque pulses, speed ripple
+    prognosis_eligible: false    # event, not wear -> suppress RUL
+
+  # ---- represented / test-only (stretch) ----
+  sensor_drift:
+    deep: false
+    param: sensor_bias
+    channel: cht
+    injection: {profile: ramp, target: 8.0}    # +8 degC bias on one CHT sensor
+    note: "must be caught by analytical redundancy (nuisance-bias vs true fault)"
+    prognosis_eligible: false
+
+# Default scenario for the first vertical slice.
+vertical_slice:
+  mission: cruise_climb_18000ft
+  fault: cooling_degradation
+  expect:
+    detect_before_redline: true
+    isolate: cooling_degradation
+    rul_trend: decreasing

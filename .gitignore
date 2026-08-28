@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Vite
+ui/node_modules/
+ui/dist/
+*.tsbuildinfo
+
+# Regenerable model artifacts (rebuild via `make data` / `make thermal`)
+aerodelta/artifacts/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
