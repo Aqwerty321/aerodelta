@@ -40,5 +40,5 @@ export function domChannel(data: RunData) {
   const d = data.meta.dominant;
   if (d === 'egt') return { obs: s.egt_obs, mirror: s.egt_mirror, label: 'Exhaust gas temp', unit: '°C', redline: 880, color: C.egt };
   if (d === 'oil') return { obs: s.oil_obs, mirror: s.oil_mirror, label: 'Oil temperature', unit: '°C', redline: 130, color: C.oil };
-  return { obs: s.cht_obs, mirror: s.cht_mirror, label: 'Cylinder head temp', unit: '°C', redline: 135, color: C.obs };
+  return { obs: s.cht_obs, mirror: s.cht_mirror, label: 'Cylinder head temp', unit: '°C', redline: data.meta.redline, color: C.obs };
 }

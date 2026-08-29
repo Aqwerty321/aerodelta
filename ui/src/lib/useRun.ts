@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Phase, RunData, RunSeries, ScenarioInfo } from './types';
+import type { Phase, RunData, RunSeries, ScenarioInfo, UAVProfile } from './types';
 import { clamp } from './format';
 
 export interface Cur {
@@ -29,6 +29,7 @@ export type Mode = 'replay' | 'live';
 export type LiveStatus = 'idle' | 'connecting' | 'streaming' | 'ended' | 'error';
 
 const API_WS = 'ws://127.0.0.1:8008';
+const API_HTTP = 'http://127.0.0.1:8008';
 const SERIES_KEYS: (keyof RunSeries)[] = [
   't', 'throttle', 'altitude_ft', 'cht_obs', 'cht_mirror', 'egt_obs', 'egt_mirror',
   'oil_obs', 'oil_mirror', 'oil_press', 'rpm', 'z_norm', 'cusum', 'health_true', 'health_idx',
@@ -92,6 +93,7 @@ export function useRun() {
   const [fault, setFault] = useState('cooling_degradation');
   const [mode, setMode] = useState<Mode>('replay');
   const [speed, setSpeed] = useState(20);
+  const [profile, setProfile] = useState<UAVProfile | null>(null);
 
   // replay state
   const [data, setData] = useState<RunData | null>(null);
@@ -117,20 +119,26 @@ export function useRun() {
       .catch(() => {});
   }, []);
 
-  // ---- replay: load JSON ----
+  // ---- replay: load static JSON, or a server run when a UAV profile is active ----
   useEffect(() => {
     if (mode !== 'replay') return;
     setData(null);
     setFrame(0);
-    fetch(`run_${fault}.json`)
-      .then((r) => r.json())
+    const load = profile
+      ? fetch(`${API_HTTP}/api/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fault, profile }),
+        }).then((r) => r.json())
+      : fetch(`run_${fault}.json`).then((r) => r.json());
+    load
       .then((d: RunData) => {
         setData(d);
         setFrame(0);
         setPlaying(true);
       })
       .catch(() => {});
-  }, [fault, mode]);
+  }, [fault, mode, profile]);
 
   // ---- replay: playback clock ----
   const replayN = data?.meta.n ?? 0;
@@ -228,6 +236,8 @@ export function useRun() {
     setFault,
     mode,
     setMode,
+    profile,
+    setProfile,
     liveStatus,
     liveTick,
     frame: activeFrame,

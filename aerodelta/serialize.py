@@ -54,9 +54,9 @@ def _health_true(fault: str, truth: dict) -> np.ndarray:
     return truth["eta_comb"]
 
 
-def build_payload(fault: str) -> dict:
+def build_payload(fault: str, profile: dict | None = None) -> dict:
     """Full playback payload (meta + downsampled series) for one scenario."""
-    r = run_scenario(fault)
+    r = run_scenario(fault, profile=profile)
     t, dt = r["t"], r["dt"]
     mission = cruise_climb_18000ft()
     tele = r["telemetry"]
@@ -90,6 +90,7 @@ def build_payload(fault: str) -> dict:
             "sensor_channel": r["sensor_channel"],
             "diagnosis": r["diagnosis"],
             "rul": r["rul"],
+            "profile": profile,
         }),
         "series": {
             "t": ds(t),

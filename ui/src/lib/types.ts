@@ -37,6 +37,7 @@ export interface RunMeta {
   sensor_channel: number;
   diagnosis: Diagnosis;
   rul: Rul | null;
+  profile?: UAVProfile | null;
 }
 
 export interface RunSeries {
@@ -74,6 +75,23 @@ export interface ScenarioInfo {
   lead_time: number | null;
   eligible: boolean;
   rul_p50: number | null;
+}
+
+export interface UAVProfile {
+  id: string;
+  name: string;
+  p_max_kw: number;
+  omega_max: number;
+  n_cyl: number;
+  tau_cht: number;
+  tau_egt: number;
+  tau_oil: number;
+  cht_cruise: number;
+  egt_cruise: number;
+  oil_cruise: number;
+  cV: number;
+  redline_cht: number;
+  cruise_alt_ft: number;
 }
 
 export interface RunIndex {

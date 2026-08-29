@@ -41,6 +41,7 @@ static red-line, and estimated η_c tracking truth with a predicted end-of-life 
 | [6-slide pitch + Q&A](reports/AeroDelta_Pitch_6slide.md) | Jury deck and hidden-question answers |
 | [Demo run-of-show](reports/AeroDelta_Demo_Runbook.md) | Timed live walkthrough (3-min / 90-sec / 5-min) |
 | [System report](reports/AeroDelta_System_Report.md) | Consolidated delivered-system summary with every result |
+| [Parametric UAV spec](reports/AeroDelta_Parametric_UAV_Spec.md) | Airframe-agnostic adaptation — manifold, tiers, slice plan |
 
 ## Layout
 
@@ -90,7 +91,18 @@ for misfire. **Validation** reports the fault-vs-fault confusion matrix and dete
 that resolves a localized hot-spot as cooling degrades (test rel-L2 ≈ 2.4 %); **Edge** measures
 the per-sample twin latency and exports the observer recurrence to a tiny ONNX core.
 
-API: `GET /api/scenarios`, `GET /api/run/{fault}`, `WS /api/stream/{fault}?speed=N`.
+API: `GET /api/scenarios`, `GET /api/profiles`, `GET /api/run/{fault}`, `POST /api/run` (run a posted UAV profile), `WS /api/stream/{fault}?speed=N`.
+
+### Airframe-agnostic UAV profiles
+
+Because the twin is grey-box physics, re-targeting it to a new UAV is turning labelled
+knobs, not collecting a fault dataset. The **UAV** button (top bar) opens a slider drawer
+with presets (**MALE · Rotax-912**, **Tactical · 2-stroke**, **HALE · heavy-fuel**), live
+physics readouts (contraction margin, slowest-mode settling, redline headroom, cooling
+authority), and Export/Import of a profile as JSON. **Apply** recomputes the whole twin on
+that airframe server-side — detection latency, redline, and RUL all adapt. Calibration is
+closed-form (`EngineParams.__post_init__`) and the contraction certificate holds across the
+envelope. Design + tier plan: [Parametric UAV spec](reports/AeroDelta_Parametric_UAV_Spec.md).
 
 ## Status & next
 

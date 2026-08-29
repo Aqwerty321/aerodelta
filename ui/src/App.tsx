@@ -16,10 +16,12 @@ import ReplayTab from './tabs/ReplayTab';
 import ValidationTab from './tabs/ValidationTab';
 import ThermalTab from './tabs/ThermalTab';
 import EdgeTab from './tabs/EdgeTab';
+import ProfileDrawer from './components/ProfileDrawer';
 
 export default function App() {
-  const { data, index, fault, setFault, mode, setMode, liveStatus, cur, frame, setFrame, playing, setPlaying, speed, setSpeed, toggle, restart, n } = useRun();
+  const { data, index, fault, setFault, mode, setMode, liveStatus, profile, setProfile, cur, frame, setFrame, playing, setPlaying, speed, setSpeed, toggle, restart, n } = useRun();
   const [tab, setTab] = useState<TabId>('overview');
+  const [profileOpen, setProfileOpen] = useState(false);
 
   if (!data || !cur || n < 2) {
     return (
@@ -37,7 +39,7 @@ export default function App() {
   return (
     <div className="app">
       <AmbientBackground />
-      <TopBar cur={cur} />
+      <TopBar cur={cur} profile={profile} onOpenProfile={() => setProfileOpen(true)} />
       <TabBar tab={tab} setTab={setTab} right={<ScenarioSelector scenarios={index} fault={fault} setFault={setFault} />} />
       <div className="main">
         {tab === 'overview' && <OverviewTab {...props} />}
@@ -66,6 +68,20 @@ export default function App() {
         onSpeed={setSpeed}
         onRestart={restart}
         marks={scrubMarks(data.meta)}
+      />
+      <ProfileDrawer
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        active={profile}
+        onApply={(p) => {
+          setProfile(p);
+          setMode('replay');
+          setProfileOpen(false);
+        }}
+        onReset={() => {
+          setProfile(null);
+          setProfileOpen(false);
+        }}
       />
     </div>
   );

@@ -10,6 +10,7 @@ from .detect import Cusum
 from .diagnose import CHANNEL_SIGMA
 from .mission import cruise_climb_18000ft
 from .plant import EngineParams, simulate
+from .profiles import clamp_profile, params_from_profile
 from .twin import DualPathTwin, measured_channels
 
 CHT_REDLINE = 135.0
@@ -45,9 +46,14 @@ def _health_index(fault, p, mirror, obs, tamb) -> float:
 
 
 def run_scenario(fault: str = "cooling_degradation", duration_s: float = 1800.0,
-                 seed: int = 7, severity: float = 1.0, noise_scale: float = 1.0) -> dict:
+                 seed: int = 7, severity: float = 1.0, noise_scale: float = 1.0,
+                 profile: dict | None = None) -> dict:
     mission = cruise_climb_18000ft(duration_s=duration_s)
-    p = EngineParams()
+    if profile:
+        prof = clamp_profile(profile)
+        p, redline = params_from_profile(prof), prof["redline_cht"]
+    else:
+        p, redline = EngineParams(), CHT_REDLINE
     sim = simulate(mission, p, fault=fault, seed=seed, severity=severity,
                    noise_scale=noise_scale)
     tele = sim["telemetry"]
@@ -87,7 +93,7 @@ def run_scenario(fault: str = "cooling_degradation", duration_s: float = 1800.0,
     obs_cht = tele["T_cht"]
 
     det_idx = int(np.argmax(fired)) if fired.any() else -1
-    red_hits = np.where(obs_cht > CHT_REDLINE)[0]
+    red_hits = np.where(obs_cht > redline)[0]
     red_idx = int(red_hits[0]) if red_hits.size else -1
     lead_time = (red_idx - det_idx) * dt if (det_idx >= 0 and red_idx >= 0) else None
 
@@ -140,7 +146,7 @@ def run_scenario(fault: str = "cooling_degradation", duration_s: float = 1800.0,
         "obs_cht": obs_cht, "resid": resid, "health_idx": H_s, "eta_hat": H_s,
         "det_idx": det_idx, "red_idx": red_idx, "iso_idx": iso_idx, "eval_idx": eval_idx,
         "lead_time": lead_time, "diagnosis": dx, "rul": rul,
-        "cusum_cfg": {"h_fire": cusum.h_fire}, "redline": CHT_REDLINE,
+        "cusum_cfg": {"h_fire": cusum.h_fire}, "redline": redline,
         "fault": fault, "dominant": cfg["dominant"], "h_fail": cfg["h_fail"],
         "eligible": cfg["eligible"],
         "sensor_dev": sensor_dev, "sensor_channel": sensor_channel,

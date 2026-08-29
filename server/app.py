@@ -5,7 +5,9 @@
 REST:
     GET /api/health
     GET /api/scenarios            -> scenario manifest
+    GET /api/profiles            -> UAV presets
     GET /api/run/{fault}          -> full playback payload (meta + series)
+    POST /api/run                 -> playback payload for a posted UAV profile
 WS:
     /api/stream/{fault}?speed=N   -> {type:meta} then {type:frame} per sample, {type:end}
 """
@@ -21,8 +23,15 @@ sys.path.insert(0, str(ROOT))
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
+from aerodelta.profiles import DEFAULT_PROFILE, PRESETS  # noqa: E402
 from aerodelta.serialize import FAULTS, build_payload, manifest  # noqa: E402
+
+
+class RunRequest(BaseModel):
+    fault: str = "cooling_degradation"
+    profile: dict | None = None
 
 app = FastAPI(title="AeroDelta API")
 app.add_middleware(
@@ -43,11 +52,23 @@ def scenarios() -> dict:
     return manifest()
 
 
+@app.get("/api/profiles")
+def profiles() -> dict:
+    return {"presets": PRESETS, "default": DEFAULT_PROFILE}
+
+
 @app.get("/api/run/{fault}")
 def run(fault: str) -> dict:
     if fault not in FAULTS:
         return {"error": "unknown fault"}
     return build_payload(fault)
+
+
+@app.post("/api/run")
+def run_profile(req: RunRequest) -> dict:
+    if req.fault not in FAULTS:
+        return {"error": "unknown fault"}
+    return build_payload(req.fault, req.profile)
 
 
 @app.websocket("/api/stream/{fault}")
