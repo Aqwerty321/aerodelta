@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { TabProps } from './OverviewTab';
 import type { HLine, Marker } from '../components/LineChart';
 import { C } from '../lib/charts';
@@ -7,6 +8,12 @@ import LineChart from '../components/LineChart';
 import Metric from '../components/Metric';
 import Gauge from '../components/Gauge';
 
+interface Uncertainty {
+  conformal: { margin_s: number; coverage: number; gamma_coverage: number; target_coverage: number; n_cal: number; n_test: number };
+  unknown: { cos_thresh: number; note: string };
+  note: string;
+}
+
 export default function PrognosticsTab({ data, cur, frame }: TabProps) {
   const s = data.series;
   const m = data.meta;
@@ -14,6 +21,11 @@ export default function PrognosticsTab({ data, cur, frame }: TabProps) {
   const t0 = s.t[0];
   const eligible = m.eligible && !!rul && !rul.suppressed;
   const go = rul?.mission_margin === 1;
+
+  const [unc, setUnc] = useState<Uncertainty | null>(null);
+  useEffect(() => {
+    fetch('uncertainty.json').then((r) => r.json()).then(setUnc).catch(() => setUnc(null));
+  }, []);
 
   const etaMarks: Marker[] = [];
   if (m.eval_t != null) etaMarks.push({ t: m.eval_t, color: C.evalC, label: 'CHECKPOINT' });
@@ -83,6 +95,16 @@ export default function PrognosticsTab({ data, cur, frame }: TabProps) {
               {eligible && (
                 <div className="mono faint" style={{ fontSize: 12 }}>
                   90% band [{mmss(rul!.rul_p10 ?? 0)} — {mmss(rul!.rul_p90 ?? 0)}]
+                </div>
+              )}
+              {eligible && unc && (
+                <div className="stack" style={{ gap: 2, alignItems: 'center', marginTop: 2 }}>
+                  <div className="mono" style={{ fontSize: 12, color: C.iso }}>
+                    conformal ±{unc.conformal.margin_s}s · {Math.round(unc.conformal.coverage * 100)}% verified
+                  </div>
+                  <div className="faint" style={{ fontSize: 10.5 }}>
+                    split-conformal on held-out run-to-failure (raw band {Math.round(unc.conformal.gamma_coverage * 100)}%)
+                  </div>
                 </div>
               )}
             </div>

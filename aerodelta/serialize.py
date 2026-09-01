@@ -16,6 +16,7 @@ FAULTS = {
     "lubrication_degradation": "Lubrication loss",
     "cylinder_misfire": "Cylinder misfire",
     "sensor_drift": "Sensor drift",
+    "novel_fault": "Unknown anomaly",
 }
 
 SCENARIOS = [
@@ -24,6 +25,7 @@ SCENARIOS = [
     {"id": "lubrication_degradation", "label": "Lubrication loss", "dominant": "oil", "eligible": True},
     {"id": "cylinder_misfire", "label": "Cylinder misfire", "dominant": "egt", "eligible": False},
     {"id": "sensor_drift", "label": "Sensor drift", "dominant": "cht", "eligible": False},
+    {"id": "novel_fault", "label": "Unknown anomaly", "dominant": "cht", "eligible": False},
 ]
 
 

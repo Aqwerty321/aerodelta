@@ -40,6 +40,7 @@ const ADVISORY: Record<string, Record<Phase, string>> = {
   injector_restriction: { nominal: 'CONTINUE MISSION', anomaly: 'MONITOR', isolated: 'REDUCE POWER · INSPECT', critical: 'RETURN TO BASE' },
   cylinder_misfire: { nominal: 'CONTINUE MISSION', anomaly: 'MONITOR', isolated: 'INSPECT IGNITION', critical: 'RETURN TO BASE' },
   sensor_drift: { nominal: 'CONTINUE MISSION', anomaly: 'MONITOR SENSOR', isolated: 'FLAG SENSOR · ENGINE NOMINAL', critical: 'FLAG SENSOR · ENGINE NOMINAL' },
+  novel_fault: { nominal: 'CONTINUE MISSION', anomaly: 'MONITOR', isolated: 'UNKNOWN FAULT · INSPECT', critical: 'UNKNOWN FAULT · RETURN TO BASE' },
 };
 
 function derive(data: RunData, i: number): Cur {

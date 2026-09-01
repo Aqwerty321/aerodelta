@@ -12,6 +12,7 @@ const SHORT: Record<string, string> = {
   lubrication_degradation: 'Lube',
   cylinder_misfire: 'Misfire',
   sensor_drift: 'Sensor',
+  novel_fault: 'Unknown',
 };
 
 export default function ScenarioSelector({ scenarios, fault, setFault }: Props) {

@@ -11,6 +11,7 @@ const FAULT_LABEL: Record<string, string> = {
   lubrication_degradation: 'Lubrication loss',
   cylinder_misfire: 'Cylinder misfire',
   sensor_drift: 'Sensor drift',
+  unknown_fault: 'Unknown fault',
   insufficient_evidence: 'Insufficient evidence',
 };
 
@@ -43,6 +44,11 @@ export default function DiagnosticsTab({ data, cur, frame }: TabProps) {
                   {isolated && data.meta.iso_t != null ? ` · ${mmss(data.meta.iso_t - t0)}` : ''}
                 </span>
               </div>
+              {isolated && dx.fault === 'unknown_fault' && (
+                <div className="faint" style={{ fontSize: 11, marginTop: -4 }}>
+                  aligns with no known signature (cosine {dx.cosine?.toFixed(2) ?? '—'}) · flagged for inspection, not forced into a class
+                </div>
+              )}
               {keys.map((k) => {
                 const v = scores[k];
                 const frac = Math.max(0, v) / maxAbs;

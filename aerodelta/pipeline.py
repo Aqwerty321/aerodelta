@@ -31,6 +31,7 @@ FAULT_CFG = {
     "lubrication_degradation": {"dominant": "oil", "h_fail": 0.40, "eligible": True},
     "cylinder_misfire": {"dominant": "egt", "h_fail": None, "eligible": False},
     "sensor_drift": {"dominant": "cht", "h_fail": None, "eligible": False},
+    "novel_fault": {"dominant": "cht", "h_fail": None, "eligible": False},
 }
 
 

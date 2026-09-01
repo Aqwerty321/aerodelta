@@ -113,6 +113,10 @@ def fault_trajectory(t, fault: str | None, severity: float = 1.0) -> dict:
         onset, period, duty, depth = 500.0, 3.0, 0.22, 1.0 - 0.55 * severity
         phase = ((t - onset) % period) / period
         h["eta_comb"] = np.where((t >= onset) & (phase < duty), depth, 1.0)
+    elif fault == "novel_fault":
+        # an unmodelled anomaly: CHT falls below the physics prediction, a
+        # direction no known fault signature covers (over-cooling / sensor bias)
+        h["eta_c"] = 1.0 + 0.35 * severity * np.clip((t - 500.0) / 1000.0, 0.0, 1.0)
     return h
 
 

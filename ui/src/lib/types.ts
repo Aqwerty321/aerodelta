@@ -3,6 +3,7 @@ export interface Diagnosis {
   scores: Record<string, number>;
   residual_norm: number;
   evidence: boolean;
+  cosine?: number;
 }
 
 export interface Rul {
