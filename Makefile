@@ -3,6 +3,9 @@
 #   make install     install Python (uv) + Node deps
 #   make data        regenerate fast dashboard data (run · validation · robustness · edge)
 #   make thermal     train + export the FNO thermal field  (~5 min, CPU)
+#   make coupling    train + certify the bounded neural coupling
+#   make benchmark   AeroΔ vs static red-line vs LSTM baseline
+#   make conformal   split-conformal RUL band calibration
 #   make all-data    data + thermal
 #   make api         start the live streaming API   → 127.0.0.1:8008
 #   make dev         start the dashboard            → 127.0.0.1:5173
@@ -13,7 +16,7 @@
 UV  ?= uv
 NPM ?= npm
 
-.PHONY: install data thermal all-data api dev verify
+.PHONY: install data thermal all-data api dev verify coupling benchmark conformal
 
 install:
 	$(UV) sync
@@ -27,6 +30,15 @@ data:
 
 thermal:
 	$(UV) run scripts/train_fno.py
+
+coupling:
+	$(UV) run scripts/train_coupling.py
+
+benchmark:
+	$(UV) run scripts/benchmark_baselines.py
+
+conformal:
+	$(UV) run scripts/conformal_rul.py
 
 all-data: data thermal
 

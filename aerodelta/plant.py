@@ -122,8 +122,15 @@ def fault_trajectory(t, fault: str | None, severity: float = 1.0) -> dict:
 
 def simulate(mission: dict, params: EngineParams | None = None,
              fault: str | None = "cooling_degradation", seed: int = 7,
-             severity: float = 1.0, noise_scale: float = 1.0, n_cyl: int = 4) -> dict:
-    """Integrate the plant over the mission; return telemetry + ground truth."""
+             severity: float = 1.0, noise_scale: float = 1.0, n_cyl: int = 4,
+             mismatch: float = 0.0) -> dict:
+    """Integrate the plant over the mission; return telemetry + ground truth.
+
+    `mismatch` (default 0) injects a benign, smooth operating-point coupling that
+    the grey-box steady-state map does not model — a mild extra CHT/oil warming at
+    high throttle and altitude. It is off for every standard run; the neural
+    coupling demo turns it on to have a real, healthy model gap to correct.
+    """
     p = params or EngineParams()
     rng = np.random.default_rng(seed)
     t = mission["t"]
@@ -158,13 +165,19 @@ def simulate(mission: dict, params: EngineParams | None = None,
 
         rpm = x["omega"] * 60.0 / (2.0 * np.pi)
         out["rpm"][k] = rpm + rng.normal(0, 5 * ns)
+        # benign unmodelled coupling (off unless mismatch>0): extra warming that
+        # grows smoothly with throttle^2 and altitude — not in the twin's map
+        thr_k = mission["throttle"][k]
+        altk = mission["altitude"][k] / 1000.0
+        mm_cht = mismatch * 5.0 * thr_k * thr_k * np.tanh(altk / 6.0)
+        mm_oil = mismatch * 2.0 * thr_k * np.tanh(altk / 6.0)
         # per-cylinder CHT sensors; a drifting sensor biases only one
-        base = x["T_cht"]
+        base = x["T_cht"] + mm_cht
         for c in range(n_cyl):
             cht_cyl[k, c] = base + (sensor_bias[k] if c == drift_col else 0.0) + rng.normal(0, 1.2 * ns)
         out["T_cht"][k] = float(np.median(cht_cyl[k]))   # robust to one bad sensor
         out["T_egt"][k] = x["T_egt"] + rng.normal(0, 4.0 * ns)
-        out["T_oil"][k] = x["T_oil"] + rng.normal(0, 1.0 * ns)
+        out["T_oil"][k] = x["T_oil"] + mm_oil + rng.normal(0, 1.0 * ns)
         out["oil_press"][k] = ss["oil_press"] + rng.normal(0, 0.03 * ns)
         out["map_kpa"][k] = ss["map_kpa"] + rng.normal(0, 0.4 * ns)
         out["fuel_lph"][k] = ss["fuel_lph"] + rng.normal(0, 0.15 * ns)
