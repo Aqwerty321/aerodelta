@@ -329,6 +329,17 @@
 .btn--ghost { border-color: transparent; }
 .btn--ghost:hover { border-color: var(--line-strong); }
 
+/* ---- auto-calibration (drawer) ---- */
+.autocal__btn { width: 100%; justify-content: center; border-style: dashed; }
+.autocal__btn:hover { border-style: solid; }
+.autocal { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-direction: column; }
+.autocal__adopt { height: 26px; font-size: 10px; padding: 0 10px; }
+.acrow { display: grid; grid-template-columns: 76px 1fr 56px; align-items: center; gap: 10px; padding: 5px 0; }
+.acrow__label { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
+.acrow__val { font-size: 11.5px; text-align: right; }
+.acrow__conf { height: 4px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.acrow__conffill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+
 /* ---- print / PDF export (submission deck) ----
    Un-fix the app shell so the active tab flows onto the page, and keep the
    industrial dark palette (requires "Background graphics" in the print dialog). */

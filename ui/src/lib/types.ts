@@ -28,6 +28,7 @@ export interface RunMeta {
   dt: number;
   n: number;
   redline: number;
+  n_cyl?: number;
   detect_t: number | null;
   iso_t: number | null;
   redline_t: number | null;
@@ -50,6 +51,7 @@ export interface RunSeries {
   cht2: number[];
   cht3: number[];
   cht4: number[];
+  cht_cyl?: number[][];
   egt_obs: number[];
   egt_mirror: number[];
   oil_obs: number[];

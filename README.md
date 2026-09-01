@@ -38,7 +38,8 @@ static red-line, and estimated η_c tracking truth with a predicted end-of-life 
 | [Architecture & decision](reports/AeroDelta_Architecture_and_Decision.md) | The full design record + council-locked decisions + mermaid/KaTeX |
 | [Engine physics spec](reports/AeroDelta_Engine_Physics_Spec.md) | Mean-value plant + linearized diagonal-stable twin |
 | [Signals & FMEA](reports/AeroDelta_Signals_and_FMEA.md) | CAN/DBC schema + fault library contract |
-| [6-slide pitch + Q&A](reports/AeroDelta_Pitch_6slide.md) | Jury deck and hidden-question answers |
+| [**Pitch deck** (6 slides)](reports/AeroDelta_Pitch_Deck.md) | Flagship jury deck — problem · tradeoffs · architecture · any-UAV kernel · proof · future |
+| [Pitch (short + Q&A)](reports/AeroDelta_Pitch_6slide.md) | Earlier 6-slide variant + hidden-question answers |
 | [Demo run-of-show](reports/AeroDelta_Demo_Runbook.md) | Timed live walkthrough (3-min / 90-sec / 5-min) |
 | [System report](reports/AeroDelta_System_Report.md) | Consolidated delivered-system summary with every result |
 | [Parametric UAV spec](reports/AeroDelta_Parametric_UAV_Spec.md) | Airframe-agnostic adaptation — manifold, tiers, slice plan |
@@ -91,7 +92,7 @@ for misfire. **Validation** reports the fault-vs-fault confusion matrix and dete
 that resolves a localized hot-spot as cooling degrades (test rel-L2 ≈ 2.4 %); **Edge** measures
 the per-sample twin latency and exports the observer recurrence to a tiny ONNX core.
 
-API: `GET /api/scenarios`, `GET /api/profiles`, `GET /api/run/{fault}`, `POST /api/run` (run a posted UAV profile), `WS /api/stream/{fault}?speed=N`.
+API: `GET /api/scenarios`, `GET /api/profiles`, `GET /api/run/{fault}`, `POST /api/run` (posted UAV profile), `POST /api/autocal` (identify a profile from a healthy flight), `WS /api/stream/{fault}?speed=N[&profile=…]`.
 
 ### Airframe-agnostic UAV profiles
 
@@ -102,7 +103,10 @@ physics readouts (contraction margin, slowest-mode settling, redline headroom, c
 authority), and Export/Import of a profile as JSON. **Apply** recomputes the whole twin on
 that airframe server-side — detection latency, redline, and RUL all adapt. Calibration is
 closed-form (`EngineParams.__post_init__`) and the contraction certificate holds across the
-envelope. Design + tier plan: [Parametric UAV spec](reports/AeroDelta_Parametric_UAV_Spec.md).
+envelope. **Auto-calibrate** recovers the airframe's thermal time-constants from one healthy
+flight (honest per-channel confidence — an un-excited channel keeps its prior), and **Live**
+streaming carries the active profile over the WebSocket so the airframe adapts in real time too.
+Design + tier plan: [Parametric UAV spec](reports/AeroDelta_Parametric_UAV_Spec.md).
 
 ## Status & next
 
@@ -110,5 +114,6 @@ envelope. Design + tier plan: [Parametric UAV spec](reports/AeroDelta_Parametric
 - ✅ Validation: macro-F1 1.000 across faults × severities × seeds; per-cylinder CHT with sensor-drift analytical redundancy (median rejection). ✅ Thermal: lightweight (CPU) FNO field surrogate, test rel-L2 ≈ 2.4 %.
 - ✅ Robustness: zero false-alarms across 30 healthy missions, ROC-AUC 1.000, graceful detection-latency vs severity, and an honest sensor-noise envelope (holds to 1× design σ).
 - ✅ Edge: full twin step ≈ 7 µs/sample on one CPU thread (~6,800× real-time), exported to an ~11 KB ONNX core that runs bit-close (FP32) on onnxruntime — no GPU.
+- ✅ Any-UAV kernel: profiles + live sliders (MALE / tactical / HALE), closed-form recalibration with the contraction certificate intact, cylinder-count sensor topology + altitude envelope, and auto-calibration from a healthy flight — in Replay and Live.
 
 *All engine figures are generic reference values. The prototype is advisory-only and never actuates the engine.*

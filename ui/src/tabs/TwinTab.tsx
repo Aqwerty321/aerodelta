@@ -65,17 +65,17 @@ export default function TwinTab({ data, frame }: TabProps) {
       <div style={{ marginTop: 14 }}>
         <Panel
           title="Per-cylinder CHT · analytical redundancy"
-          right={<span className="tag">median-rejected drift</span>}
+          right={<span className="tag">{(s.cht_cyl?.length ?? 4)}-cyl · median-rejected</span>}
         >
           <LineChart
             t={s.t}
             cur={frame}
             height={168}
             unit="°C"
-            series={[s.cht1, s.cht2, s.cht3, s.cht4].map((v, i) => ({
+            series={(s.cht_cyl?.length ? s.cht_cyl : [s.cht1, s.cht2, s.cht3, s.cht4]).map((v, i) => ({
               key: 'c' + i,
               label: 'CHT' + (i + 1),
-              color: i === data.meta.sensor_channel ? '#d1685e' : ['#8fb2c6', '#7f9bbf', '#9aa1a8', '#5f6b74'][i],
+              color: i === data.meta.sensor_channel ? '#d1685e' : ['#8fb2c6', '#7f9bbf', '#9aa1a8', '#5f6b74', '#a8b0b8', '#6b7883'][i % 6],
               values: v,
               width: i === data.meta.sensor_channel ? 1.9 : 1.1,
             }))}

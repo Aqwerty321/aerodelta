@@ -19,3 +19,4 @@ aerodelta/artifacts/
 .DS_Store
 Thumbs.db
 *.swp
+.~lock.*#

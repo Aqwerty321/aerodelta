@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import numpy as np
 
-from .mission import cruise_climb_18000ft
 from .pipeline import run_scenario
 
 FAULTS = {
@@ -58,7 +57,7 @@ def build_payload(fault: str, profile: dict | None = None) -> dict:
     """Full playback payload (meta + downsampled series) for one scenario."""
     r = run_scenario(fault, profile=profile)
     t, dt = r["t"], r["dt"]
-    mission = cruise_climb_18000ft()
+    mission = r["mission"]
     tele = r["telemetry"]
     stride = max(int(round(1.0 / dt)), 1)
     idx = np.arange(0, len(t), stride)
@@ -81,6 +80,7 @@ def build_payload(fault: str, profile: dict | None = None) -> dict:
             "dt": dt,
             "n": int(len(idx)),
             "redline": r["redline"],
+            "n_cyl": r["n_cyl"],
             "detect_t": at(r["det_idx"]),
             "iso_t": at(r["iso_idx"]),
             "redline_t": at(r["red_idx"]),
@@ -102,6 +102,7 @@ def build_payload(fault: str, profile: dict | None = None) -> dict:
             "cht2": ds(tele["cht2"]),
             "cht3": ds(tele["cht3"]),
             "cht4": ds(tele["cht4"]),
+            "cht_cyl": [ds(tele["cht_cyl"][:, c]) for c in range(r["n_cyl"])],
             "egt_obs": ds(tele["T_egt"]),
             "egt_mirror": ds(r["mirror_egt"]),
             "oil_obs": ds(tele["T_oil"]),

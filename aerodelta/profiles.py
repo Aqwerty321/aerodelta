@@ -89,7 +89,12 @@ def clamp_profile(profile: dict | None) -> dict:
     p["cht_cruise"] = float(np.clip(p["cht_cruise"], 60.0, p["redline_cht"] - 8.0))
     p["egt_cruise"] = float(np.clip(p["egt_cruise"], 500.0, 950.0))
     p["oil_cruise"] = float(np.clip(p["oil_cruise"], 60.0, 140.0))
+    p["cruise_alt_ft"] = float(np.clip(p.get("cruise_alt_ft", 18000.0), 1000.0, 60000.0))
     return p
+
+
+def _cruise_m(cruise_alt_ft: float) -> float:
+    return 5486.0 if abs(cruise_alt_ft - 18000.0) < 1.0 else cruise_alt_ft * 0.3048
 
 
 def params_from_profile(profile: dict | None) -> EngineParams:
@@ -103,6 +108,7 @@ def params_from_profile(profile: dict | None) -> EngineParams:
         egt_cruise=p["egt_cruise"],
         oil_cruise=p["oil_cruise"],
         cV=p["cV"],
+        ref_alt=_cruise_m(p["cruise_alt_ft"]),   # calibrate at the profile's cruise altitude
     )
 
 

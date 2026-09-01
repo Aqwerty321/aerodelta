@@ -177,7 +177,8 @@ export function useRun() {
     setLiveStatus('connecting');
     let ws: WebSocket;
     try {
-      ws = new WebSocket(`${API_WS}/api/stream/${fault}?speed=${speed}`);
+      const pq = profile ? `&profile=${encodeURIComponent(JSON.stringify(profile))}` : '';
+      ws = new WebSocket(`${API_WS}/api/stream/${fault}?speed=${speed}${pq}`);
     } catch {
       setLiveStatus('error');
       return;
@@ -206,7 +207,7 @@ export function useRun() {
       ws.close();
       wsRef.current = null;
     };
-  }, [mode, fault, speed, liveEpoch]);
+  }, [mode, fault, speed, liveEpoch, profile]);
 
   const restart = useCallback(() => {
     if (mode === 'live') {

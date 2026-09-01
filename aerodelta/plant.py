@@ -118,7 +118,7 @@ def fault_trajectory(t, fault: str | None, severity: float = 1.0) -> dict:
 
 def simulate(mission: dict, params: EngineParams | None = None,
              fault: str | None = "cooling_degradation", seed: int = 7,
-             severity: float = 1.0, noise_scale: float = 1.0) -> dict:
+             severity: float = 1.0, noise_scale: float = 1.0, n_cyl: int = 4) -> dict:
     """Integrate the plant over the mission; return telemetry + ground truth."""
     p = params or EngineParams()
     rng = np.random.default_rng(seed)
@@ -135,8 +135,10 @@ def simulate(mission: dict, params: EngineParams | None = None,
 
     x = {s: None for s in states}
     out = {k: np.zeros(n) for k in
-           ["rpm", "T_cht", "T_egt", "T_oil", "oil_press", "map_kpa", "fuel_lph",
-            "cht1", "cht2", "cht3", "cht4"]}
+           ["rpm", "T_cht", "T_egt", "T_oil", "oil_press", "map_kpa", "fuel_lph"]}
+    n_cyl = int(max(1, n_cyl))
+    cht_cyl = np.zeros((n, n_cyl))
+    drift_col = min(1, n_cyl - 1)   # the one sensor that carries a drift bias
     sensor_bias = (12.0 * np.clip((t - 500.0) / 1000.0, 0.0, 1.0)
                    if fault == "sensor_drift" else np.zeros(n))
     truth = {"fault": fault, "eta_c": H["eta_c"], "c_inj": H["c_inj"],
@@ -152,18 +154,20 @@ def simulate(mission: dict, params: EngineParams | None = None,
 
         rpm = x["omega"] * 60.0 / (2.0 * np.pi)
         out["rpm"][k] = rpm + rng.normal(0, 5 * ns)
-        # four per-cylinder CHT sensors; a drifting sensor biases only one
-        s1 = x["T_cht"] + rng.normal(0, 1.2 * ns)
-        s2 = x["T_cht"] + sensor_bias[k] + rng.normal(0, 1.2 * ns)
-        s3 = x["T_cht"] + rng.normal(0, 1.2 * ns)
-        s4 = x["T_cht"] + rng.normal(0, 1.2 * ns)
-        out["cht1"][k], out["cht2"][k], out["cht3"][k], out["cht4"][k] = s1, s2, s3, s4
-        out["T_cht"][k] = float(np.median([s1, s2, s3, s4]))   # robust to one bad sensor
+        # per-cylinder CHT sensors; a drifting sensor biases only one
+        base = x["T_cht"]
+        for c in range(n_cyl):
+            cht_cyl[k, c] = base + (sensor_bias[k] if c == drift_col else 0.0) + rng.normal(0, 1.2 * ns)
+        out["T_cht"][k] = float(np.median(cht_cyl[k]))   # robust to one bad sensor
         out["T_egt"][k] = x["T_egt"] + rng.normal(0, 4.0 * ns)
         out["T_oil"][k] = x["T_oil"] + rng.normal(0, 1.0 * ns)
         out["oil_press"][k] = ss["oil_press"] + rng.normal(0, 0.03 * ns)
         out["map_kpa"][k] = ss["map_kpa"] + rng.normal(0, 0.4 * ns)
         out["fuel_lph"][k] = ss["fuel_lph"] + rng.normal(0, 0.15 * ns)
+
+    out["cht_cyl"] = cht_cyl
+    for c in range(4):
+        out[f"cht{c + 1}"] = cht_cyl[:, c % n_cyl]   # 4 named channels for back-compat
 
     return {"t": t, "dt": dt, "params": p, "telemetry": out,
             "truth": truth, "mission": mission}

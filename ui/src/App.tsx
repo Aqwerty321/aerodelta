@@ -75,7 +75,6 @@ export default function App() {
         active={profile}
         onApply={(p) => {
           setProfile(p);
-          setMode('replay');
           setProfileOpen(false);
         }}
         onReset={() => {

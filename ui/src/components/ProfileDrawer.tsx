@@ -16,6 +16,7 @@ interface Slider {
 
 const SLIDERS: Slider[] = [
   { key: 'p_max_kw', label: 'Max power', min: 3, max: 150, step: 0.5, unit: 'kW', group: 'Powertrain' },
+  { key: 'n_cyl', label: 'Cylinders', min: 1, max: 6, step: 1, unit: '', group: 'Powertrain', fmt: (v) => String(Math.round(v)) },
   { key: 'tau_egt', label: 'EGT τ', min: 0.5, max: 10, step: 0.1, unit: 's', group: 'Thermal inertia' },
   { key: 'tau_cht', label: 'CHT τ', min: 3, max: 60, step: 0.5, unit: 's', group: 'Thermal inertia' },
   { key: 'tau_oil', label: 'Oil τ', min: 20, max: 200, step: 1, unit: 's', group: 'Thermal inertia' },
@@ -23,10 +24,11 @@ const SLIDERS: Slider[] = [
   { key: 'egt_cruise', label: 'EGT cruise', min: 500, max: 950, step: 5, unit: '°C', group: 'Operating point' },
   { key: 'oil_cruise', label: 'Oil cruise', min: 60, max: 140, step: 1, unit: '°C', group: 'Operating point' },
   { key: 'cV', label: 'Cooling authority', min: 0.001, max: 0.02, step: 0.0005, unit: '', group: 'Cooling', fmt: (v) => v.toFixed(4) },
+  { key: 'cruise_alt_ft', label: 'Cruise altitude', min: 1000, max: 60000, step: 500, unit: 'ft', group: 'Envelope', fmt: (v) => Math.round(v).toLocaleString() },
   { key: 'redline_cht', label: 'CHT redline', min: 110, max: 260, step: 1, unit: '°C', group: 'Limits' },
 ];
 
-const GROUPS = ['Powertrain', 'Thermal inertia', 'Operating point', 'Cooling', 'Limits'];
+const GROUPS = ['Powertrain', 'Thermal inertia', 'Operating point', 'Cooling', 'Envelope', 'Limits'];
 
 interface Props {
   open: boolean;
@@ -36,9 +38,27 @@ interface Props {
   onReset: () => void;
 }
 
+interface AutoCal {
+  truth: Record<string, number>;
+  estimate: Record<string, number | null>;
+  confidence: Record<string, number>;
+  error_pct: Record<string, number | null>;
+}
+
+const FIT_ROWS: [string, string, string][] = [
+  ['tau_cht', 'CHT τ', 's'],
+  ['tau_egt', 'EGT τ', 's'],
+  ['tau_oil', 'Oil τ', 's'],
+  ['cht_cruise', 'CHT cruise', '°C'],
+  ['oil_cruise', 'Oil cruise', '°C'],
+];
+const IDENTIFIED = 0.5;
+
 export default function ProfileDrawer({ open, onClose, active, onApply, onReset }: Props) {
   const [presets, setPresets] = useState<UAVProfile[]>([]);
   const [draft, setDraft] = useState<UAVProfile | null>(null);
+  const [fit, setFit] = useState<AutoCal | null>(null);
+  const [fitting, setFitting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -101,6 +121,29 @@ export default function ProfileDrawer({ open, onClose, active, onApply, onReset 
     });
   };
 
+  const runAutocal = () => {
+    setFitting(true);
+    fetch(`${API_HTTP}/api/autocal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile: draft }),
+    })
+      .then((r) => r.json())
+      .then((d: AutoCal) => setFit(d))
+      .catch(() => {})
+      .finally(() => setFitting(false));
+  };
+
+  const adoptFit = () => {
+    if (!fit) return;
+    const next = { ...draft } as Record<string, unknown>;
+    for (const [k] of FIT_ROWS) {
+      const est = fit.estimate[k];
+      if (est != null && fit.confidence[k] >= IDENTIFIED) next[k] = est;
+    }
+    setDraft(next as unknown as UAVProfile);
+  };
+
   return (
     <>
       <div className="drawer__scrim drawer__scrim--on" onClick={onClose} />
@@ -123,12 +166,48 @@ export default function ProfileDrawer({ open, onClose, active, onApply, onReset 
               <button
                 key={p.id}
                 className={'seg__btn' + (draft.id === p.id ? ' seg__btn--on' : '')}
-                onClick={() => setDraft({ ...p })}
+                onClick={() => {
+                  setDraft({ ...p });
+                  setFit(null);
+                }}
               >
                 {p.name.split(' · ')[0]}
               </button>
             ))}
           </div>
+
+          <button className="btn btn--ghost autocal__btn" onClick={runAutocal} disabled={fitting}>
+            {fitting ? 'Flying a healthy segment…' : '⟳ Auto-calibrate from a healthy flight'}
+          </button>
+
+          {fit && (
+            <div className="autocal">
+              <div className="between" style={{ marginBottom: 8 }}>
+                <span className="label">Identified from flight</span>
+                <button className="btn btn--ghost autocal__adopt" onClick={adoptFit}>Adopt identified</button>
+              </div>
+              {FIT_ROWS.map(([k, label, unit]) => {
+                const est = fit.estimate[k];
+                const cf = fit.confidence[k] ?? 0;
+                const ok = est != null && cf >= IDENTIFIED;
+                return (
+                  <div key={k} className="acrow">
+                    <span className="acrow__label">{label}</span>
+                    <span className="acrow__val mono" style={{ color: ok ? 'var(--ok)' : 'var(--text-4)' }}>
+                      {est == null ? 'not excited' : `${est} ${unit}`}
+                    </span>
+                    <div className="acrow__conf">
+                      <div className="acrow__conffill" style={{ width: `${Math.round(cf * 100)}%`, background: ok ? 'var(--ok)' : 'var(--line-strong)' }} />
+                    </div>
+                  </div>
+                );
+              })}
+              <span className="faint" style={{ fontSize: 10, display: 'block', marginTop: 6, lineHeight: 1.5 }}>
+                Confidence = fit quality × excitation. Unexcited parameters keep their prior — a fast EGT
+                τ needs a throttle step, not a gentle climb.
+              </span>
+            </div>
+          )}
 
           {dia && (
             <div className="drawer__readouts">
@@ -186,8 +265,9 @@ export default function ProfileDrawer({ open, onClose, active, onApply, onReset 
           ))}
 
           <span className="faint drawer__note">
-            Cylinder count and altitude envelope are profile context in this build; full sensor-topology
-            and mission-envelope adaptation are the next slice.
+            Every knob re-runs the twin on this airframe — cylinder count drives the CHT sensor array
+            and its median rejection; cruise altitude re-calibrates the operating point. Auto-calibration
+            from flight telemetry is the next slice.
           </span>
         </div>
 

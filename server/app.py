@@ -15,6 +15,7 @@ WS:
 from __future__ import annotations
 
 import asyncio
+import json
 import pathlib
 import sys
 
@@ -25,6 +26,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
+from aerodelta.autocal import autocal_demo  # noqa: E402
 from aerodelta.profiles import DEFAULT_PROFILE, PRESETS  # noqa: E402
 from aerodelta.serialize import FAULTS, build_payload, manifest  # noqa: E402
 
@@ -71,14 +73,26 @@ def run_profile(req: RunRequest) -> dict:
     return build_payload(req.fault, req.profile)
 
 
+@app.post("/api/autocal")
+def autocal(req: RunRequest) -> dict:
+    """Identify a UAV profile from a simulated healthy flight on `req.profile`."""
+    return autocal_demo(req.profile)
+
+
 @app.websocket("/api/stream/{fault}")
-async def stream(ws: WebSocket, fault: str, speed: int = 20) -> None:
+async def stream(ws: WebSocket, fault: str, speed: int = 20, profile: str | None = None) -> None:
     await ws.accept()
     if fault not in FAULTS:
         await ws.send_json({"type": "error", "msg": "unknown fault"})
         await ws.close()
         return
-    payload = build_payload(fault)
+    prof = None
+    if profile:
+        try:
+            prof = json.loads(profile)
+        except (ValueError, TypeError):
+            prof = None
+    payload = build_payload(fault, prof)
     await ws.send_json({"type": "meta", "meta": payload["meta"]})
     series = payload["series"]
     n = payload["meta"]["n"]

@@ -48,14 +48,14 @@ def _health_index(fault, p, mirror, obs, tamb) -> float:
 def run_scenario(fault: str = "cooling_degradation", duration_s: float = 1800.0,
                  seed: int = 7, severity: float = 1.0, noise_scale: float = 1.0,
                  profile: dict | None = None) -> dict:
-    mission = cruise_climb_18000ft(duration_s=duration_s)
     if profile:
         prof = clamp_profile(profile)
-        p, redline = params_from_profile(prof), prof["redline_cht"]
+        p, redline, alt_ft, n_cyl = params_from_profile(prof), prof["redline_cht"], prof["cruise_alt_ft"], int(prof["n_cyl"])
     else:
-        p, redline = EngineParams(), CHT_REDLINE
+        p, redline, alt_ft, n_cyl = EngineParams(), CHT_REDLINE, 18000.0, 4
+    mission = cruise_climb_18000ft(duration_s=duration_s, cruise_alt_ft=alt_ft)
     sim = simulate(mission, p, fault=fault, seed=seed, severity=severity,
-                   noise_scale=noise_scale)
+                   noise_scale=noise_scale, n_cyl=n_cyl)
     tele = sim["telemetry"]
     t, dt = sim["t"], sim["dt"]
     n = len(t)
@@ -109,7 +109,7 @@ def run_scenario(fault: str = "cooling_degradation", duration_s: float = 1800.0,
     # Sensor analytical redundancy: an outlier CHT sensor vs the robust median is
     # a measurement fault, not engine degradation. When no engine fault is
     # isolated but a sensor drifts, report sensor drift (engine stays nominal).
-    chs = np.stack([tele["cht1"], tele["cht2"], tele["cht3"], tele["cht4"]], axis=1)
+    chs = tele["cht_cyl"]
     med = np.median(chs, axis=1)
     dev = np.abs(chs - med[:, None])
     sensor_dev = _movavg(dev.max(axis=1), 100)
@@ -140,13 +140,13 @@ def run_scenario(fault: str = "cooling_degradation", duration_s: float = 1800.0,
                 rul["predicted_eol"] = float(t[eval_idx] + rul["rul_p50"])
 
     return {
-        "t": t, "dt": dt, "telemetry": tele, "truth": sim["truth"],
+        "t": t, "dt": dt, "telemetry": tele, "truth": sim["truth"], "mission": mission,
         "z_cht": z_cht, "z_norm": z_norm, "cusum": g, "fired": fired,
         "mirror_egt": mir["T_egt"], "mirror_cht": mir["T_cht"], "mirror_oil": mir["T_oil"],
         "obs_cht": obs_cht, "resid": resid, "health_idx": H_s, "eta_hat": H_s,
         "det_idx": det_idx, "red_idx": red_idx, "iso_idx": iso_idx, "eval_idx": eval_idx,
         "lead_time": lead_time, "diagnosis": dx, "rul": rul,
-        "cusum_cfg": {"h_fire": cusum.h_fire}, "redline": redline,
+        "cusum_cfg": {"h_fire": cusum.h_fire}, "redline": redline, "n_cyl": n_cyl,
         "fault": fault, "dominant": cfg["dominant"], "h_fail": cfg["h_fail"],
         "eligible": cfg["eligible"],
         "sensor_dev": sensor_dev, "sensor_channel": sensor_channel,
