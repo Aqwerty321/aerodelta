@@ -34,9 +34,18 @@ interface RobustnessData {
   note: string;
 }
 
+interface BenchmarkData {
+  lead: { aerodelta: { lead_s: number }; red_line: { lead_s: number }; lstm: { lead_s: number } };
+  generalization: { in_dist: Record<string, number>; off_dist: Record<string, number> };
+  false_alarm: { in_dist: Record<string, number>; off_dist: Record<string, number> };
+  note: string;
+}
+
 const OK = '#6fae86';
 const STEEL = '#8fb2c6';
 const ALERT = '#d1685e';
+const WARN = '#caa05c';
+const MUTE = '#5b6673';
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 
 const FCOL: Record<string, string> = {
@@ -45,6 +54,31 @@ const FCOL: Record<string, string> = {
   lubrication_degradation: OK,
   cylinder_misfire: ALERT,
 };
+
+function VsBars({ items, max, unit, pct }: {
+  items: [string, number, string][];
+  max: number;
+  unit?: string;
+  pct?: boolean;
+}) {
+  return (
+    <div className="stack" style={{ gap: 11 }}>
+      {items.map(([name, val, color]) => (
+        <div key={name} className="stack" style={{ gap: 4 }}>
+          <div className="between">
+            <span style={{ fontSize: 12.5, color: 'var(--text-2)' }}>{name}</span>
+            <span className="mono" style={{ fontSize: 13, color }}>
+              {pct ? `${Math.round(val * 100)}%` : `${val}${unit || ''}`}
+            </span>
+          </div>
+          <div style={{ height: 7, background: 'var(--line)', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ width: `${Math.max((val / max) * 100, 1.5)}%`, height: '100%', background: color, borderRadius: 4 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function Confusion({ v }: { v: ValidationData }) {
   const rows = v.labels.length;
@@ -189,9 +223,11 @@ function MiniLines({ xlabels, series, ymax, xlabel, ylabel, envelope }: {
 export default function ValidationTab() {
   const [v, setV] = useState<ValidationData | null>(null);
   const [rb, setRb] = useState<RobustnessData | null>(null);
+  const [bench, setBench] = useState<BenchmarkData | null>(null);
   useEffect(() => {
     fetch('validation.json').then((r) => r.json()).then(setV).catch(() => setV(null));
     fetch('robustness.json').then((r) => r.json()).then(setRb).catch(() => setRb(null));
+    fetch('benchmark.json').then((r) => r.json()).then(setBench).catch(() => setBench(null));
   }, []);
 
   if (!v) return <Empty title="Loading validation…" hint="uv run scripts/validate.py" />;
@@ -303,6 +339,44 @@ export default function ValidationTab() {
                 Latency shortens with severity, and detection holds <b>zero false-alarms out to {noiseEnv}× the
                 design noise</b>. Beyond that the fixed whitening σ saturates and would need re-estimation —
                 an honest limit, shown rather than hidden.
+              </p>
+            </Panel>
+          </div>
+        </>
+      )}
+
+      {bench && (
+        <>
+          <div className="between" style={{ margin: '22px 2px 12px' }}>
+            <span className="label">vs baselines · a fixed red-line and an LSTM</span>
+            <span className="tag">same fault sweep</span>
+          </div>
+          <div className="row row--3">
+            <Panel title="Lead time before red-line" right={<span className="tag">cooling</span>}>
+              <VsBars unit="s" max={Math.max(bench.lead.aerodelta.lead_s, bench.lead.lstm.lead_s, 1)}
+                items={[['AeroΔ', bench.lead.aerodelta.lead_s, STEEL],
+                        ['red-line', bench.lead.red_line.lead_s, MUTE],
+                        ['LSTM', bench.lead.lstm.lead_s, WARN]]} />
+            </Panel>
+            <Panel title="Detection F1 · new airframe" right={<span className="tag">in-dist both 1.00</span>}>
+              <VsBars pct max={1}
+                items={[['AeroΔ', bench.generalization.off_dist.aerodelta, STEEL],
+                        ['LSTM', bench.generalization.off_dist.lstm, WARN]]} />
+            </Panel>
+            <Panel title="False alarms · new airframe" right={<span className="tag">healthy flights</span>}>
+              <VsBars pct max={1}
+                items={[['AeroΔ', bench.false_alarm.off_dist.aerodelta, STEEL],
+                        ['LSTM', bench.false_alarm.off_dist.lstm, WARN]]} />
+            </Panel>
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <Panel title="Reading this">
+              <p className="faint" style={{ fontSize: 12, lineHeight: 1.55 }}>
+                A fixed red-line has zero lead time; it fires only once a limit is crossed. A fair LSTM, given
+                the same inputs and trained on the MALE airframe, matches AeroΔ in-distribution. Moved to a new
+                airframe it has never seen, its detection F1 falls to {Math.round(bench.generalization.off_dist.lstm * 100)}%
+                and it false-alarms on {Math.round(bench.false_alarm.off_dist.lstm * 100)}% of healthy flights.
+                AeroΔ needs no fault data and holds, because it re-parameterises the physics rather than re-learning.
               </p>
             </Panel>
           </div>
