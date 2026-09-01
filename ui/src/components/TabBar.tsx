@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type TabId = 'overview' | 'twin' | 'diagnostics' | 'prognostics' | 'replay' | 'validation' | 'thermal' | 'edge';
+export type TabId = 'overview' | 'twin' | 'diagnostics' | 'prognostics' | 'replay' | 'validation' | 'thermal' | 'edge' | 'fleet';
 
 export const TABS: { id: TabId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -11,6 +11,7 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'validation', label: 'Validation' },
   { id: 'thermal', label: 'Thermal' },
   { id: 'edge', label: 'Edge' },
+  { id: 'fleet', label: 'Fleet' },
 ];
 
 export default function TabBar({ tab, setTab, right }: { tab: TabId; setTab: (t: TabId) => void; right?: ReactNode }) {

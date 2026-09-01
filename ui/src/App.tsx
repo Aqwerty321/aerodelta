@@ -16,6 +16,7 @@ import ReplayTab from './tabs/ReplayTab';
 import ValidationTab from './tabs/ValidationTab';
 import ThermalTab from './tabs/ThermalTab';
 import EdgeTab from './tabs/EdgeTab';
+import FleetTab from './tabs/FleetTab';
 import ProfileDrawer from './components/ProfileDrawer';
 
 export default function App() {
@@ -50,6 +51,7 @@ export default function App() {
         {tab === 'validation' && <ValidationTab />}
         {tab === 'thermal' && <ThermalTab {...props} />}
         {tab === 'edge' && <EdgeTab />}
+        {tab === 'fleet' && <FleetTab />}
       </div>
       <Transport
         t={data.series.t}

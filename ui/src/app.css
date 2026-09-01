@@ -101,6 +101,7 @@
 .row--sidebar-l { grid-template-columns: 300px 1fr; }
 @media (max-width: 1200px) { .row--sidebar, .row--sidebar-l, .row--3 { grid-template-columns: 1fr; } }
 .couple-cell { gap: 7px; padding: 13px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.fleet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
 
 .stack { display: flex; flex-direction: column; gap: 14px; }
 

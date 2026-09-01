@@ -7,6 +7,7 @@
 #   make benchmark   AeroΔ vs static red-line vs LSTM baseline
 #   make conformal   split-conformal RUL band calibration
 #   make can         replay a scenario through a virtual CAN bus (HIL-lite)
+#   make fleet       regenerate the fleet digital-thread snapshot
 #   make all-data    data + thermal
 #   make api         start the live streaming API   → 127.0.0.1:8008
 #   make dev         start the dashboard            → 127.0.0.1:5173
@@ -17,7 +18,7 @@
 UV  ?= uv
 NPM ?= npm
 
-.PHONY: install data thermal all-data api dev verify coupling benchmark conformal can
+.PHONY: install data thermal all-data api dev verify coupling benchmark conformal can fleet
 
 install:
 	$(UV) sync
@@ -28,6 +29,7 @@ data:
 	$(UV) run scripts/validate.py
 	$(UV) run scripts/robustness.py
 	$(UV) run scripts/benchmark_edge.py
+	$(UV) run scripts/export_fleet.py
 
 thermal:
 	$(UV) run scripts/train_fno.py
@@ -43,6 +45,9 @@ conformal:
 
 can:
 	$(UV) run scripts/can_replay.py
+
+fleet:
+	$(UV) run scripts/export_fleet.py
 
 all-data: data thermal
 
