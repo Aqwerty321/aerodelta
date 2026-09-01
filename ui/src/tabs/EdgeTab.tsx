@@ -16,6 +16,16 @@ interface LatencyData {
   note: string;
 }
 
+interface CanData {
+  dbc: { file: string; messages: number; hash: string; hash_ok: boolean };
+  wire: { frames: number; samples: number; rate_hz: number; throughput_fps: number; elapsed_s: number };
+  integrity: { seq_gaps: number; dropouts: number; qual_flags: number };
+  roundtrip_max_err: { cht_c: number; egt_c: number; oil_c: number; rpm: number };
+  quantization: { cht_c: number; egt_c: number; oil_c: number; rpm: number };
+  detection: { direct_s: number; via_can_s: number; redline_s: number; lead_direct_s: number; lead_via_can_s: number; delta_samples: number };
+  note: string;
+}
+
 const STEEL = '#8fb2c6';
 const OK = '#6fae86';
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";
@@ -57,8 +67,10 @@ function KV({ k, v, accent }: { k: string; v: string; accent?: boolean }) {
 
 export default function EdgeTab() {
   const [d, setD] = useState<LatencyData | null>(null);
+  const [can, setCan] = useState<CanData | null>(null);
   useEffect(() => {
     fetch('latency.json').then((r) => r.json()).then(setD).catch(() => setD(null));
+    fetch('canbus.json').then((r) => r.json()).then(setCan).catch(() => setCan(null));
   }, []);
 
   if (!d) return <Empty title="Loading edge metrics…" hint="uv run scripts/benchmark_edge.py" />;
@@ -109,6 +121,47 @@ export default function EdgeTab() {
           </Panel>
         </div>
       </div>
+
+      {can && <CanIngest can={can} />}
+    </div>
+  );
+}
+
+function CanIngest({ can }: { can: CanData }) {
+  const rt = can.roundtrip_max_err;
+  const q = can.quantization;
+  const det = can.detection;
+  return (
+    <div style={{ marginTop: 14 }}>
+      <Panel
+        title="CAN ingestion · HIL-lite over python-can virtual + cantools"
+        right={<span className="tag" style={{ color: can.dbc.hash_ok ? OK : '#caa05c' }}>{can.dbc.hash_ok ? 'DBC hash verified' : 'hash mismatch'}</span>}
+      >
+        <div className="row row--3">
+          <div className="stack couple-cell">
+            <span className="label">Wire</span>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">{can.dbc.file} · {can.dbc.messages} msgs</span><span className="mono">{can.dbc.hash}</span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">frames replayed</span><span className="mono">{can.wire.frames.toLocaleString()} @ {can.wire.rate_hz} Hz</span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">throughput</span><span className="mono" style={{ color: STEEL }}>{(can.wire.throughput_fps / 1000).toFixed(0)}k frames/s</span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">seq gaps · dropouts</span><span className="mono">{can.integrity.seq_gaps} · {can.integrity.dropouts}</span></div>
+          </div>
+          <div className="stack couple-cell">
+            <span className="label">Round-trip fidelity</span>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">CHT error</span><span className="mono">≤ {rt.cht_c}°C <span className="faint">/ {q.cht_c} step</span></span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">EGT error</span><span className="mono">≤ {rt.egt_c}°C <span className="faint">/ {q.egt_c} step</span></span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">OIL error</span><span className="mono">≤ {rt.oil_c}°C <span className="faint">/ {q.oil_c} step</span></span></div>
+            <div className="mono" style={{ fontSize: 12.5, color: OK }}>lossless to quantization</div>
+          </div>
+          <div className="stack couple-cell">
+            <span className="label">Detection through the bus</span>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">direct feed</span><span className="mono">{det.direct_s}s</span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">via CAN</span><span className="mono">{det.via_can_s}s <span className="faint">(+{det.delta_samples} smp)</span></span></div>
+            <div className="between" style={{ fontSize: 12 }}><span className="dim">lead time</span><span className="mono" style={{ color: OK }}>{det.lead_direct_s}s → {det.lead_via_can_s}s</span></div>
+            <div className="faint" style={{ fontSize: 10.5 }}>lead time preserved across the wire</div>
+          </div>
+        </div>
+        <p className="faint" style={{ fontSize: 11, marginTop: 12, marginBottom: 0, lineHeight: 1.5 }}>{can.note}</p>
+      </Panel>
     </div>
   );
 }

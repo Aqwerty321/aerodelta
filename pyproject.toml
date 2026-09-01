@@ -14,6 +14,9 @@ dependencies = [
     "torch>=2.2",
     "onnxruntime>=1.17",
     "onnxscript>=0.1",
+    "python-can>=4.3",
+    "cantools>=39.4",
+    "python-pptx>=1.0",
 ]
 
 [tool.uv]

@@ -6,6 +6,7 @@
 #   make coupling    train + certify the bounded neural coupling
 #   make benchmark   AeroΔ vs static red-line vs LSTM baseline
 #   make conformal   split-conformal RUL band calibration
+#   make can         replay a scenario through a virtual CAN bus (HIL-lite)
 #   make all-data    data + thermal
 #   make api         start the live streaming API   → 127.0.0.1:8008
 #   make dev         start the dashboard            → 127.0.0.1:5173
@@ -16,7 +17,7 @@
 UV  ?= uv
 NPM ?= npm
 
-.PHONY: install data thermal all-data api dev verify coupling benchmark conformal
+.PHONY: install data thermal all-data api dev verify coupling benchmark conformal can
 
 install:
 	$(UV) sync
@@ -39,6 +40,9 @@ benchmark:
 
 conformal:
 	$(UV) run scripts/conformal_rul.py
+
+can:
+	$(UV) run scripts/can_replay.py
 
 all-data: data thermal
 
