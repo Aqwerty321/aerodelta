@@ -14,8 +14,6 @@
   .nodeLabel i { color: #8FB2C6; font-style: normal; font-weight: 700; }
   .nodeLabel b { color: #E7EAEC; }
   .nodeLabel { line-height: 1.32; }
-  /* only break where a <br/> asks; keeps nodes wide and short (landscape) */
-  .nodeLabel, .nodeLabel b, .nodeLabel i, .nodeLabel small { white-space: nowrap !important; }
   .cluster rect { rx: 10; ry: 10; }
 </style>
 </head>
@@ -44,29 +42,29 @@ mermaid.initialize({
 });
 
 const def = `
-flowchart TB
+flowchart LR
 
 subgraph SENSE["SEE THE ENGINE"]
-  direction LR
+  direction TB
   SENS["<b>Engine sensors</b><br/><small>heat, oil, RPM, fuel</small>"]
   FLY["<b>Flight condition</b><br/><small>throttle, altitude, air temp</small>"]
 end
 
-CAN["<b>Read the engine bus</b> · SocketCAN + DBC<br/><small><i>why</i> the real aircraft data link; signals arrive named and unit-correct</small>"]
-TWIN["<b>Digital twin — predict a healthy engine</b><br/>engine physics + Kalman filter<br/><small><i>why</i> needs no failure data (none exists) · real change vs jitter · provably stable</small>"]
-RES{{"<b>The gap</b> · measured − predicted<br/><small>a gap that grows and persists is a real fault, not noise</small>"}}
+CAN["<b>Read the engine bus</b><br/>SocketCAN + DBC<br/><small>the real aircraft data link;<br/>signals arrive named and unit-correct</small>"]
+TWIN["<b>Digital twin</b><br/>predict a healthy engine<br/>engine physics + Kalman filter<br/><small>no failure data needed<br/>real change, not jitter<br/>provably stable</small>"]
+RES{{"<b>The gap</b><br/>measured − predicted<br/><small>grows and persists<br/>= a real fault</small>"}}
 
 subgraph JOBS["TURN THE GAP INTO A DECISION"]
-  direction LR
-  DET["<b>Detect</b><br/>CUSUM change test<br/><small><i>why</i> catch a slow drift<br/>before the red-line</small>"]
-  DIA["<b>Diagnose</b><br/>physics signature match<br/><small><i>why</i> names the<br/>failing part</small>"]
-  PRO["<b>Prognose</b><br/>Gamma-process + conformal<br/><small><i>why</i> time left to act,<br/>with honest error bars</small>"]
+  direction TB
+  DET["<b>Detect</b><br/>CUSUM change test<br/><small>catch a slow drift<br/>before the red-line</small>"]
+  DIA["<b>Diagnose</b><br/>physics signature match<br/><small>name the failing part</small>"]
+  PRO["<b>Prognose</b><br/>Gamma-process + conformal<br/><small>time left to act,<br/>with honest error bars</small>"]
 end
 
-ADV["<b>Advice to the crew</b> · continue · return · land<br/><small><i>advisory only</i>, it never commands the engine · shown live on a WebSocket + React console</small>"]
+ADV["<b>Advice to the crew</b><br/>continue · return · land<br/><small>advisory only, it never<br/>commands the engine<br/>live on a WebSocket + React console</small>"]
 
-AUG["<b>Bounded neural helper</b><br/>certified coupling<br/><small><i>why</i> sharpens the physics<br/>only where needed, and<br/>provably cannot hide a fault</small>"]
-UNK["<b>Unknown-fault gate</b><br/><small><i>why</i> says do-not-know,<br/>instead of guessing</small>"]
+AUG["<b>Guardrail · neural helper</b><br/>certified coupling<br/><small>sharpens physics where<br/>needed, cannot hide a fault</small>"]
+UNK["<b>Guardrail · unknown-fault gate</b><br/><small>says do-not-know,<br/>instead of guessing</small>"]
 
 SENS --> CAN
 FLY --> CAN
