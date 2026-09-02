@@ -49,6 +49,13 @@ def hexs(c: RGBColor) -> str:
     return "#" + str(c)
 
 
+def _png_size(path):
+    import struct
+    with open(path, "rb") as f:
+        head = f.read(26)
+    return struct.unpack(">II", head[16:24])   # PNG IHDR: width, height
+
+
 def run(text, size=16, color=INK, bold=False, font=SANS, spc=None, italic=False):
     return {"text": text, "size": size, "color": color, "bold": bold,
             "font": font, "spc": spc, "italic": italic}
@@ -124,9 +131,11 @@ class PptxCanvas:
                     r._r.get_or_add_rPr().set("spc", str(int(rn["spc"] * 100)))
         return tb
 
+    def image(self, path, x, y, w, h):
+        self.slide.shapes.add_picture(str(path), Inches(x), Inches(y), Inches(w), Inches(h))
+
     def save(self, path):
         self.prs.save(str(path))
-
 
 # ============================================================ matplotlib canvas
 class MplCanvas:
@@ -197,6 +206,12 @@ class MplCanvas:
                              color=color, fontweight=bold, family=fam)
                 cy += lh
             cy += pr.get("space_after", 6.0) / 72.0
+
+    def image(self, path, x, y, w, h):
+        import matplotlib.image as mpimg
+        img = mpimg.imread(str(path))
+        self.ax.imshow(img, extent=[x, x + w, y + h, y], zorder=6, aspect="auto",
+                       interpolation="bilinear")
 
     def save(self, path):
         n = len(self.axes)
@@ -318,40 +333,22 @@ def s_solution(c):
 
 def s_technical(c):
     c.new_slide()
-    header(c, 3, "Technical Approach", "Proven parts, one inspectable loop.")
-    # left column: methodology
-    c.text(M, 1.62, 5.7, 0.3, [para(run("METHODOLOGY", 11, ACC, bold=True, font=MONO, spc=1.8))])
-    flow = ["What the engine sees", "Live digital twin", "Residual: measured − predicted", "Recommendation"]
-    fy = 2.04
-    for i, f in enumerate(flow):
-        last = i == len(flow) - 1
-        c.rect(M, fy, 5.7, 0.5, fill=ACCBG if last else CARD, line=LINE2 if last else LINE, line_w=1.0, radius=0.09)
-        c.text(M + 0.26, fy, 5.3, 0.5, [para(run(f, 12, ACC2 if last else INK2, bold=last))], valign="middle")
-        if not last:
-            c.text(M + 0.2, fy + 0.49, 0.4, 0.16, [para(run("↓", 12, INK4))])
-        fy += 0.63
-    jobs = [("01 Synchronise", "predict a healthy engine on this flight"),
-            ("02 Detect", "CUSUM change test flags a growing gap"),
-            ("03 Diagnose", "invert the physics to the failing part"),
-            ("04 Prognose", "remaining useful life, with error bars")]
-    for i, (t, d) in enumerate(jobs):
-        yy = 4.68 + i * 0.47
-        c.text(M, yy, 2.05, 0.3, [para(run(t, 11.5, ACC, bold=True, font=MONO, spc=0.4))])
-        c.text(M + 2.0, yy, 3.7, 0.3, [para(run(d, 11, INK2))])
-    # right column: technologies
-    tx = M + 6.2
-    c.text(tx, 1.62, 5.7, 0.3, [para(run("TECHNOLOGIES", 11, ACC, bold=True, font=MONO, spc=1.8))])
-    bands = [("ON THE AIRCRAFT", "SocketCAN + DBC bus decode  ·  ONNX Runtime, ~7 µs per step on one CPU core"),
-             ("ESTIMATION CORE", "NumPy mean-value physics  ·  Kalman observer  ·  CUSUM detector  ·  Gamma-process RUL"),
-             ("DEEPER PHYSICS", "Bounded neural coupling (certified)  ·  Fourier Neural Operator thermal field"),
-             ("GROUND LINK", "FastAPI + WebSocket telemetry  ·  React + TypeScript operator console")]
-    byy = 2.04
-    for lab, txt in bands:
-        c.rect(tx, byy, 5.7, 1.04, fill=CARD, line=LINE, line_w=1.0, radius=0.05)
-        c.rect(tx, byy, 0.06, 1.04, fill=ACC)
-        c.text(tx + 0.26, byy + 0.15, 5.3, 0.3, [para(run(lab, 10.5, ACC, bold=True, font=MONO, spc=1.4))])
-        c.text(tx + 0.26, byy + 0.45, 5.24, 0.55, [para(run(txt, 11.5, INK2))])
-        byy += 1.16
+    header(c, 3, "Technical Approach", "One inspectable loop, from bus to advisory.")
+    # colour key, so the diagram reads at a glance for any audience
+    c.text(M, 1.52, 1.9, 0.3, [para(run("COLOUR KEY", 10, INK3, bold=True, font=MONO, spc=1.6))])
+    items = [(ACC, "physics core"), (OK, "safety rails + real bus"), (WARN, "the gap it watches")]
+    for (col, lab), xx in zip(items, [M + 1.9, M + 4.55, M + 8.0]):
+        c.rect(xx, 1.54, 0.17, 0.17, fill=col, radius=0.05)
+        c.text(xx + 0.28, 1.5, 3.2, 0.3, [para(run(lab, 11.5, INK2))])
+    # the rendered mermaid diagram (regenerate with tools/tech_diagram.html)
+    imgp = ROOT / "reports" / "figures" / "tech_approach.png"
+    iw, ih = _png_size(imgp)
+    aspect = ih / iw
+    rx, ry, rw, rh = M, 1.98, 11.9, 5.02
+    dw, dh = rw, rw * aspect
+    if dh > rh:
+        dh, dw = rh, rh / aspect
+    c.image(imgp, rx + (rw - dw) / 2, ry + (rh - dh) / 2, dw, dh)
     footer(c)
 
 

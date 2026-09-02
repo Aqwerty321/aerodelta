@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- Technical-approach diagram for AeroΔ slide 3. Rendered to
+     reports/figures/tech_approach.png. Edit the `def` string and re-render. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; background: #0E1012; }
+  #wrap { display: inline-block; background: #0E1012; padding: 30px 34px; }
+  /* dark theme overrides that themeVariables alone do not reach */
+  .cluster-label, .cluster-label p, .cluster span { color: #8FB2C6 !important; font-weight: 700 !important; }
+  .edgeLabel, .edgeLabel p, .edgeLabel span { color: #AEB6BD !important; background: #0E1012 !important; fill: #0E1012 !important; font-size: 13px !important; }
+  .nodeLabel small { color: #9AA1A8; font-size: 13px; line-height: 1.25; }
+  .nodeLabel i { color: #8FB2C6; font-style: normal; font-weight: 700; }
+  .nodeLabel b { color: #E7EAEC; }
+  .nodeLabel { line-height: 1.32; }
+  /* only break where a <br/> asks; keeps nodes wide and short (landscape) */
+  .nodeLabel, .nodeLabel b, .nodeLabel i, .nodeLabel small { white-space: nowrap !important; }
+  .cluster rect { rx: 10; ry: 10; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="out"></div></div>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+
+mermaid.initialize({
+  startOnLoad: false,
+  securityLevel: 'loose',
+  theme: 'base',
+  themeVariables: {
+    background: '#0E1012',
+    primaryColor: '#15181C',
+    primaryBorderColor: '#353C45',
+    primaryTextColor: '#E7EAEC',
+    lineColor: '#5B6673',
+    clusterBkg: '#101418',
+    clusterBorder: '#272C33',
+    titleColor: '#8FB2C6',
+    fontFamily: 'Segoe UI, Inter, sans-serif',
+    fontSize: '17px',
+  },
+  flowchart: { htmlLabels: true, curve: 'basis', nodeSpacing: 30, rankSpacing: 52, padding: 8 },
+});
+
+const def = `
+flowchart TB
+
+subgraph SENSE["SEE THE ENGINE"]
+  direction LR
+  SENS["<b>Engine sensors</b><br/><small>heat, oil, RPM, fuel</small>"]
+  FLY["<b>Flight condition</b><br/><small>throttle, altitude, air temp</small>"]
+end
+
+CAN["<b>Read the engine bus</b> · SocketCAN + DBC<br/><small><i>why</i> the real aircraft data link; signals arrive named and unit-correct</small>"]
+TWIN["<b>Digital twin — predict a healthy engine</b><br/>engine physics + Kalman filter<br/><small><i>why</i> needs no failure data (none exists) · real change vs jitter · provably stable</small>"]
+RES{{"<b>The gap</b> · measured − predicted<br/><small>a gap that grows and persists is a real fault, not noise</small>"}}
+
+subgraph JOBS["TURN THE GAP INTO A DECISION"]
+  direction LR
+  DET["<b>Detect</b><br/>CUSUM change test<br/><small><i>why</i> catch a slow drift<br/>before the red-line</small>"]
+  DIA["<b>Diagnose</b><br/>physics signature match<br/><small><i>why</i> names the<br/>failing part</small>"]
+  PRO["<b>Prognose</b><br/>Gamma-process + conformal<br/><small><i>why</i> time left to act,<br/>with honest error bars</small>"]
+end
+
+ADV["<b>Advice to the crew</b> · continue · return · land<br/><small><i>advisory only</i>, it never commands the engine · shown live on a WebSocket + React console</small>"]
+
+AUG["<b>Bounded neural helper</b><br/>certified coupling<br/><small><i>why</i> sharpens the physics<br/>only where needed, and<br/>provably cannot hide a fault</small>"]
+UNK["<b>Unknown-fault gate</b><br/><small><i>why</i> says do-not-know,<br/>instead of guessing</small>"]
+
+SENS --> CAN
+FLY --> CAN
+CAN ==>|same inputs the engine sees| TWIN
+TWIN ==> RES
+RES ==> DET
+RES ==> DIA
+RES ==> PRO
+DET ==> ADV
+DIA ==> ADV
+PRO ==> ADV
+RES -.->|only when physics falls short| AUG
+AUG -.-> TWIN
+DIA -.-> UNK
+
+class SENS,FLY inp
+class CAN edge
+class TWIN core
+class RES gap
+class DET,DIA,PRO job
+class ADV out
+class AUG,UNK safe
+
+classDef inp fill:#15181C,stroke:#353C45,color:#E7EAEC
+classDef edge fill:#161B18,stroke:#6FAE86,color:#E7EAEC,stroke-width:1.5px
+classDef core fill:#142029,stroke:#8FB2C6,color:#E7EAEC,stroke-width:2px
+classDef gap fill:#201B12,stroke:#CAA05C,color:#E7EAEC,stroke-width:2px
+classDef job fill:#15181C,stroke:#353C45,color:#E7EAEC
+classDef safe fill:#12171B,stroke:#4E7E63,color:#CFD6DA
+classDef out fill:#142029,stroke:#8FB2C6,color:#B6D0DE,stroke-width:2px
+`;
+
+const { svg } = await mermaid.render('aerodelta_tech', def);
+document.getElementById('out').innerHTML = svg;
+const el = document.querySelector('#out svg');
+const vb = el.viewBox.baseVal;
+const SCALE = 1.7;   // upscale the vector so the raster stays crisp on a projector
+el.removeAttribute('style');
+el.setAttribute('width', Math.ceil(vb.width * SCALE));
+el.setAttribute('height', Math.ceil(vb.height * SCALE));
+window.__ready = true;
+</script>
+</body>
+</html>
