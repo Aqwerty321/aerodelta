@@ -20,3 +20,6 @@ aerodelta/artifacts/
 Thumbs.db
 *.swp
 .~lock.*#
+
+# LibreOffice render scratch
+reports/_render/
