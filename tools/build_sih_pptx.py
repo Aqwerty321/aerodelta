@@ -181,34 +181,46 @@ def s_solution(c):
     c.rect(M, 5.74, W, 1.02, fill=ACCBG, line=LINE2, lw=1.0, radius=0.04)
     c.text(M + 0.3, 5.83, 4.5, 0.3, [para(run("THE DIFFERENCE", 11, ACC, bold=True, font=MONO, spc=1.6))])
     c.text(M + 0.3, 6.12, W - 0.6, 0.6,
-           [para([run("A fixed red-line only trips after the limit is already crossed.  ", 12.5, INK2),
-                  run("AeroΔ sees the trouble coming and flags it 400+ seconds earlier — real time to return or recover.", 12.5, INK, bold=True)])])
+           [para([run("A fixed red-line trips only after the limit is crossed — zero warning.  ", 12.5, INK2),
+                  run("AeroΔ watches the drift instead, flagging it at onset — about 430 s earlier in our cooling-loss simulation.", 12.5, INK, bold=True)])])
 
 
 def s_technical(c):
-    c.text(M, 1.44, 1.9, 0.3, [para(run("COLOUR KEY", 10, INK3, bold=True, font=MONO, spc=1.6))])
+    c.text(M, 1.42, 1.9, 0.3, [para(run("COLOUR KEY", 10, INK3, bold=True, font=MONO, spc=1.6))])
     for (col, lab), xx in zip([(ACC, "physics + deploy"), (OK, "safety rails + real bus"), (WARN, "the gap it watches")],
                               [M + 1.9, M + 4.5, M + 8.2]):
-        c.rect(xx, 1.46, 0.17, 0.17, fill=col, radius=0.05)
-        c.text(xx + 0.26, 1.42, 3.4, 0.3, [para(run(lab, 11, INK2))])
+        c.rect(xx, 1.44, 0.17, 0.17, fill=col, radius=0.05)
+        c.text(xx + 0.26, 1.4, 3.4, 0.3, [para(run(lab, 11, INK2))])
     iw, ih = _png_size(DIAGRAM)
-    ry = 1.74
-    dh = W * ih / iw
-    c.image(DIAGRAM, M, ry, W, dh)
+    dw = 10.8
+    dh = dw * ih / iw
+    dx = M + (W - dw) / 2
+    ry = 1.72
+    c.image(DIAGRAM, dx, ry, dw, dh)
     cy = ry + dh + 0.14
     c.rect(M, cy, W, 6.78 - cy, fill=ACCBG, line=LINE2, lw=1.0, radius=0.04)
-    c.text(M + 0.3, cy, W - 0.6, 6.78 - cy,
-           [para([run("In plain terms:  ", 12, ACC, bold=True, font=MONO),
-                  run("trusted engine physics does all the real work; a small, strictly-bounded and certified "
-                      "learned part only sharpens it where the physics alone falls short — so the whole loop stays "
-                      "fast, fully explainable, and safe to trust.", 12, INK2)])],
-           valign="middle")
+    c.rect(M, cy, 0.07, 6.78 - cy, fill=ACC)
+    c.text(M + 0.32, cy + 0.12, W - 0.64, 0.3,
+           [para(run("HOW WE GET ~400 s OF WARNING  ·  WE WATCH THE RESIDUAL, NOT THE RED-LINE", 11, ACC, bold=True, font=MONO, spc=1.0))])
+    c.text(M + 0.32, cy + 0.44, W - 0.64, 6.72 - (cy + 0.44),
+           [para([run("The twin ", 11.5, INK, bold=True),
+                  run("predicts the healthy cylinder-head temperature for this exact flight point; the ", 11.5, INK2),
+                  run("residual ", 11.5, INK, bold=True),
+                  run("(measured minus predicted) stays near zero until a fault adds a small, persistent bias. ", 11.5, INK2),
+                  run("CUSUM ", 11.5, INK, bold=True),
+                  run("accumulates that bias and crosses its alarm threshold at t = 551 s, about 51 s after the fault "
+                      "begins, while the 135 °C ", 11.5, INK2),
+                  run("red-line ", 11.5, INK, bold=True),
+                  run("is not reached until t = 979 s. ", 11.5, INK2),
+                  run("979 - 551 = 427 s of warning", 11.5, ACC2, bold=True),
+                  run("  (simulated cooling-loss run) — the lead time exists because we detect the onset of drift, not the limit.", 11.5, INK2)])])
 
 
 def s_feasibility(c):
     feas = [("Runs on the aircraft",
-             "The compiled model is about eleven kilobytes and takes roughly seven millionths of a second per "
-             "reading, on a single ordinary CPU with no graphics card — thousands of times faster than real time."),
+             "The exported model is about eleven kilobytes and runs in roughly seven millionths of a second per "
+             "reading on a single ordinary CPU, no graphics card — measured on the compiled ONNX model, thousands "
+             "of times faster than real time."),
             ("Reads the real engine bus",
              "It plugs into the aircraft's own CAN wiring bus — the same link the real avionics use — and decodes "
              "every signal with no loss of information and no loss of warning time."),
@@ -243,40 +255,46 @@ def s_feasibility(c):
 
 
 def s_impact(c):
-    cards = [("100%", "RIGHT FAULT", "correct cause, every run", OK),
-             ("0", "FALSE ALARMS", "across 30 healthy flights", OK),
-             ("1.000", "SEPARATION", "healthy vs faulty · 1.0 is perfect", OK),
-             ("427 s", "LEAD TIME", "warning before a static red-line", ACC),
-             ("88%", "HONEST RUL", "its error bars are calibrated", ACC),
-             ("7 µs", "PER READING", "11 KB model, no GPU", ACC)]
-    cw = (W - 2 * 0.28) / 3
-    ch = 1.3
-    for i, (val, lab, sub, tone) in enumerate(cards):
-        col, row = i % 3, i // 3
-        x = M + col * (cw + 0.28)
-        y = 1.5 + row * (ch + 0.18)
-        c.rect(x, y, cw, ch, fill=CARD, line=LINE, lw=1.0, radius=0.05)
-        c.rect(x, y, 0.07, ch, fill=tone)
-        c.text(x + 0.26, y + 0.13, cw - 0.5, 0.6, [para(run(val, 29, tone, bold=True, font=MONO))])
-        c.text(x + 0.28, y + 0.73, cw - 0.5, 0.3, [para(run(lab, 10.5, INK3, bold=True, font=MONO, spc=1.3))])
-        c.text(x + 0.28, y + 0.98, cw - 0.5, 0.3, [para(run(sub, 10.5, INK2))])
-    bens = [("OPERATIONAL", "Those four hundred seconds are the difference between calmly bringing the aircraft "
-             "home and losing it to a failure nobody saw coming."),
+    ev = [("It warns at the onset, by design", ACC,
+           "The alarm comes from the residual crossing a drift threshold, not from a fixed limit — so it fires when "
+           "the fault begins, not when the damage is done. In our cooling-loss simulation that was about 430 s "
+           "before the red-line; a fixed red-line, by definition, gives none.",
+           "how: red-line time minus detection time, same run"),
+          ("It names the fault, and stays quiet when healthy", OK,
+           "Each fault leaves a distinct physical signature in the residual, so diagnosis is a signature match, not "
+           "a guess. Across a held-out sweep of 36 runs (4 faults x 3 severities x 3 seeds) every fault was isolated "
+           "correctly, and none of 30 healthy runs raised an alarm.",
+           "how: confusion-matrix + healthy false-alarm test, in simulation"),
+          ("It is honest about what it cannot know", ACC2,
+           "Remaining life is reported as a calibrated band, not a single number: on held-out runs the true "
+           "end-of-life fell inside the band about as often as intended — near 88% against a 90% target. Unfamiliar "
+           "patterns are flagged 'unknown' rather than forced into a class.",
+           "how: split-conformal calibration on held-out flights")]
+    cw = (W - 2 * 0.3) / 3
+    for i, (t, tone, body, how) in enumerate(ev):
+        x = M + i * (cw + 0.3)
+        c.rect(x, 1.5, cw, 2.44, fill=CARD, line=LINE, lw=1.0, radius=0.04)
+        c.rect(x, 1.5, 0.07, 2.44, fill=tone)
+        c.text(x + 0.26, 1.62, cw - 0.5, 0.6, [para(run(t, 12.5, INK, bold=True))])
+        c.text(x + 0.26, 2.12, cw - 0.48, 1.4, [para(run(body, 10.5, INK2))])
+        c.text(x + 0.26, 3.54, cw - 0.48, 0.34, [para(run(how, 9.5, INK3, font=MONO))])
+    bens = [("OPERATIONAL", "That warning is the difference between calmly bringing the aircraft home and losing it "
+             "to a failure nobody saw coming."),
             ("ECONOMIC", "Fewer airframes are lost and fewer engines are pulled early, because upkeep follows the "
              "engine's real condition instead of a fixed calendar."),
             ("STRATEGIC · FLEET", "One approved core covers the whole fleet, and every aircraft carries its own "
              "health history as it ages — a true digital thread.")]
-    by = 4.44
+    by = 4.24
     for i, (t, d) in enumerate(bens):
-        x = M + i * (cw + 0.28)
-        c.rect(x, by, cw, 1.32, fill=CARD2, line=LINE, lw=1.0, radius=0.05)
-        c.text(x + 0.24, by + 0.13, cw - 0.42, 0.3, [para(run(t, 10.5, ACC, bold=True, font=MONO, spc=1.2))])
-        c.text(x + 0.24, by + 0.42, cw - 0.44, 0.84, [para(run(d, 10.5, INK2))])
-    c.rect(M, 5.98, W, 0.78, fill=ACCBG, line=LINE2, lw=1.0, radius=0.04)
-    c.text(M + 0.3, 5.98, W - 0.6, 0.78,
-           [para([run("It also beats a comparable deep-learning model — an LSTM — on unfamiliar flights, scoring "
-                      "0.93 against 0.62 with zero false alarms; ", 11, ACC2, bold=True),
-                  run("and unlike that black box, every output here is bounded and can be explained.", 11, INK2)],
+        x = M + i * (cw + 0.3)
+        c.rect(x, by, cw, 1.42, fill=CARD2, line=LINE, lw=1.0, radius=0.05)
+        c.text(x + 0.24, by + 0.14, cw - 0.42, 0.3, [para(run(t, 10.5, ACC, bold=True, font=MONO, spc=1.2))])
+        c.text(x + 0.24, by + 0.44, cw - 0.44, 0.9, [para(run(d, 10.5, INK2))])
+    c.rect(M, 5.9, W, 0.88, fill=ACCBG, line=LINE2, lw=1.0, radius=0.04)
+    c.text(M + 0.3, 5.9, W - 0.6, 0.88,
+           [para([run("Every result here is from physics-based simulation and is reproducible from the model. ", 11, ACC2, bold=True),
+                  run("On unfamiliar flights it kept its accuracy where a deep-learning baseline (an LSTM) dropped and "
+                      "raised false alarms — the working system and live demo come in the second SIH round.", 11, INK2)],
                  align="center")], valign="middle")
 
 
