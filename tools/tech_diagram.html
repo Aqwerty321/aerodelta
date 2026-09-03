@@ -64,43 +64,62 @@ subgraph SENSE["SEE THE ENGINE"]
   FLY["<b>Flight condition</b><br/><small>throttle, altitude, air temp</small>"]
 end
 
-CAN["<b>Read the engine bus</b><br/>SocketCAN + DBC<br/><small>the real aircraft data link;<br/>signals arrive named and unit-correct</small>"]
-TWIN["<b>Digital twin</b><br/>predict a healthy engine<br/>engine physics + Kalman filter<br/><small>no failure data needed<br/>real change, not jitter<br/>provably stable</small>"]
-RES{{"<b>The gap</b><br/>measured − predicted<br/><small>grows and persists<br/>= a real fault</small>"}}
+CAN["<b>Read the engine bus</b><br/>SocketCAN + DBC<br/><small>the real data link;<br/>named, unit-correct signals</small>"]
+TWIN["<b>Digital twin</b><br/>NumPy physics + Kalman filter<br/><small>predict a healthy engine<br/>on this exact flight</small>"]
+RES{{"<b>The gap</b><br/>measured − predicted<br/><small>grows + persists = a fault</small>"}}
 
 subgraph JOBS["TURN THE GAP INTO A DECISION"]
   direction TB
-  DET["<b>Detect</b><br/>CUSUM change test<br/><small>catch a slow drift<br/>before the red-line</small>"]
-  DIA["<b>Diagnose</b><br/>physics signature match<br/><small>name the failing part</small>"]
-  PRO["<b>Prognose</b><br/>Gamma-process + conformal<br/><small>time left to act,<br/>with honest error bars</small>"]
+  SYNC["<b>Synchronise</b><br/><small>keep the twin matched<br/>to a healthy engine</small>"]
+  DET["<b>Detect</b> · CUSUM<br/><small>catch a slow drift<br/>before the red-line</small>"]
+  DIA["<b>Diagnose</b> · signature match<br/><small>name the failing part</small>"]
+  PRO["<b>Prognose</b> · Gamma + conformal<br/><small>time left, honest error bars</small>"]
 end
 
-ADV["<b>Advice to the crew</b><br/>continue · return · land<br/><small>advisory only, it never<br/>commands the engine<br/>live on a WebSocket + React console</small>"]
+ADV["<b>Advice to the crew</b><br/>continue · return · land<br/><small>advisory only</small>"]
 
-AUG["<b>Guardrail · neural helper</b><br/>certified coupling<br/><small>sharpens physics where<br/>needed, cannot hide a fault</small>"]
-UNK["<b>Guardrail · unknown-fault gate</b><br/><small>says do-not-know,<br/>instead of guessing</small>"]
+subgraph SAFE["GUARDRAILS · keep it trustworthy"]
+  direction TB
+  AUG["<b>Neural coupling</b> · certified<br/><small>sharpens physics,<br/>cannot hide a fault</small>"]
+  UNK["<b>Unknown-fault gate</b><br/><small>says do-not-know,<br/>never a wrong guess</small>"]
+  FNO["<b>Fourier Neural Operator</b><br/><small>fast learned heat-field</small>"]
+end
+
+subgraph EDGE["RUNS ON THE AIRCRAFT & GROUND"]
+  direction TB
+  ONNX["<b>ONNX Runtime</b><br/><small>compiled twin: ~7 µs,<br/>11 KB, one CPU core</small>"]
+  LINK["<b>FastAPI + WebSocket</b><br/><small>stream telemetry<br/>to the ground station</small>"]
+  UI["<b>React + TypeScript</b><br/><small>operator's live console</small>"]
+end
 
 SENS --> CAN
 FLY --> CAN
-CAN ==>|same inputs the engine sees| TWIN
+CAN ==> TWIN
 TWIN ==> RES
+RES ==> SYNC
 RES ==> DET
 RES ==> DIA
 RES ==> PRO
+SYNC ==> ADV
 DET ==> ADV
 DIA ==> ADV
 PRO ==> ADV
-RES -.->|only when physics falls short| AUG
+RES -.-> AUG
 AUG -.-> TWIN
 DIA -.-> UNK
+TWIN -.-> FNO
+TWIN -.-> ONNX
+ADV ==> LINK
+LINK ==> UI
 
 class SENS,FLY inp
 class CAN edge
 class TWIN core
 class RES gap
-class DET,DIA,PRO job
+class SYNC,DET,DIA,PRO job
 class ADV out
-class AUG,UNK safe
+class AUG,UNK,FNO safe
+class ONNX,LINK,UI deploy
 
 classDef inp fill:${P.card},stroke:${P.line2},color:${P.ink}
 classDef edge fill:${P.edge},stroke:${P.ok},color:${P.ink},stroke-width:1.5px
@@ -109,6 +128,7 @@ classDef gap fill:${P.gap},stroke:${P.warn},color:${P.ink},stroke-width:2px
 classDef job fill:${P.card},stroke:${P.line2},color:${P.ink}
 classDef safe fill:${P.safe},stroke:${P.ok},color:${P.ink}
 classDef out fill:${P.core},stroke:${P.acc},color:${P.ink},stroke-width:2px
+classDef deploy fill:${P.core},stroke:${P.acc},color:${P.ink}
 `;
 
 const { svg } = await mermaid.render('aerodelta_tech', def);
