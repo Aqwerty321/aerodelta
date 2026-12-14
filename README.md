@@ -14,6 +14,7 @@
 ![React](https://img.shields.io/badge/React%20%2B%20TS-console-61dafb?logo=react&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?logo=fastapi&logoColor=white)
 ![Scope](https://img.shields.io/badge/scope-advisory--only-a9791f)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 *A provably-stable physics twin runs beside the real engine. It watches the gap between them,*
 *and turns that gap into a timely, explainable recommendation for the crew —*
@@ -643,6 +644,8 @@ FastAPI app in [`server/app.py`](server/app.py):
 
 **Aaditya Soni** · B.Tech Data Science &amp; AI, IIIT Naya Raipur
 [GitHub](https://github.com/Aqwerty321) · [LinkedIn](https://www.linkedin.com/in/aaditya-soni-142b0a380) · [aadityasoni2020@gmail.com](mailto:aadityasoni2020@gmail.com)
+
+Released under the [MIT License](LICENSE).
 
 <div align="center">
 
