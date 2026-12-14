@@ -22,7 +22,7 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TPL = ROOT / "SIH2025-IDEA-Presentation-Format.pptx"
+TPL = ROOT / "docs" / "sih" / "SIH2025-IDEA-Presentation-Format.pptx"
 OUT = ROOT / "reports" / "AeroDelta_SIH_Idea.pptx"
 DIAGRAM = ROOT / "reports" / "figures" / "tech_approach_light.png"
 CORNER = ROOT / "reports" / "figures" / "sih2026_corner.png"

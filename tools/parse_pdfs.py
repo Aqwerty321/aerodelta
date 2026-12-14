@@ -14,8 +14,9 @@ import sys
 
 import pymupdf4llm
 
-SRC = pathlib.Path(__file__).resolve().parent.parent
-OUT = SRC / "parsed"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "docs" / "sih"
+OUT = ROOT / "parsed"
 
 
 def main() -> int:
@@ -31,7 +32,7 @@ def main() -> int:
         stem = pdf.stem.replace(" (1)", "").strip().replace(" ", "_")
         dest = OUT / f"{stem}.md"
         dest.write_text(md, encoding="utf-8")
-        print(f"[ok] {pdf.name} -> {dest.relative_to(SRC)}  ({len(md):,} chars)")
+        print(f"[ok] {pdf.name} -> {dest.relative_to(ROOT)}  ({len(md):,} chars)")
 
     return 0
 

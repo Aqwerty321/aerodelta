@@ -19,6 +19,16 @@
 *and turns that gap into a timely, explainable recommendation for the crew —*
 *often hundreds of seconds before a fixed red-line would ever trip.*
 
+<br/>
+
+<img src="docs/screenshots/aerodelta-overview.png" alt="AeroΔ operator console: cooling degradation isolated, verdict Return to Base" width="100%"/>
+
+<sub><b>Cooling-loss run:</b> the twin flags the drift, isolates cooling degradation, and advises <i>Return to Base</i> long before the red-line.</sub>
+
+<br/>
+
+Built for **Smart India Hackathon 2026** · Problem statement **SIH26054** (DRDO, Robotics &amp; Drones) · by [Aaditya Soni](https://github.com/Aqwerty321)
+
 </div>
 
 ---
@@ -32,7 +42,7 @@
 > reference engine — this is an **advisory-only** research demonstrator, **not** a DRDO model,
 > and it **never actuates** the engine. The live hardware demo is the second SIH round.
 
-**Jump to:** [Why it's hard](#1--the-problem) · [The core idea](#2--the-core-idea--one-object-four-jobs) · [Architecture](#3--system-architecture) · [The live loop](#4--the-live-loop) · [The four jobs (with math)](#5--inside-the-four-jobs) · [Why you can trust it](#6--safety-rails) · [Thermal field + FNO](#7--the-thermal-field--fno) · [Any-UAV kernel](#8--any-uav-kernel) · [Edge](#9--edge-deployment) · [Evidence](#10--evidence) · [Repo map](#11--repo-map) · [Quickstart](#12--quickstart) · [Dashboard](#13--dashboard-tour) · [API](#14--api-reference) · [Docs](#15--documents) · [Honesty](#16--honesty--scope)
+**Jump to:** [Why it's hard](#1--the-problem) · [The core idea](#2--the-core-idea--one-object-four-jobs) · [Architecture](#3--system-architecture) · [The live loop](#4--the-live-loop) · [The four jobs (with math)](#5--inside-the-four-jobs) · [Why you can trust it](#6--safety-rails) · [Thermal field + FNO](#7--the-thermal-field--fno) · [Any-UAV kernel](#8--any-uav-kernel) · [Edge](#9--edge-deployment) · [Evidence](#10--evidence) · [Repo map](#11--repo-map) · [Quickstart](#12--quickstart) · [Screenshots](#13--dashboard-tour) · [API](#14--api-reference) · [Docs](#15--documents) · [Honesty](#16--honesty--scope) · [Author](#author)
 
 ---
 
@@ -339,6 +349,8 @@ A finite-difference (Jacobi) solver generates $(\eta \rightarrow T)$ pairs on a 
 Neural Operator** learns that *field-to-field* map so inference is instant (test rel-L2 **≈ 2.4 %**). This is the
 **Thermal** dashboard tab.
 
+<img src="docs/screenshots/aerodelta-thermal.png" alt="Thermal tab: FNO surrogate of the cylinder-head temperature field" width="100%"/>
+
 ```mermaid
 flowchart LR
   ETA["cooling field η(x,y)<br/>32×32"] --> FD["finite-difference<br/>heat solver (truth)"]
@@ -395,6 +407,8 @@ The observer recurrence exports to a tiny **ONNX** core that runs bit-close (FP3
 | real-time factor | **≈ 6,800×** | 7 µs vs the 50 ms sample period |
 | exported core size | **≈ 11 KB** | ONNX export of the observer recurrence |
 | accelerator | **none** | pure CPU, FP32 |
+
+<img src="docs/screenshots/aerodelta-edge.png" alt="Edge tab: per-sample latency histogram, median 7.4 µs" width="100%"/>
 
 ---
 
@@ -472,6 +486,7 @@ server/               # FastAPI app: REST + WebSocket streaming
 ui/                   # React + TypeScript dashboard (8 tabs, Replay + Live)
 reports/              # design docs, specs, pitch decks, figures
 tools/                # PDF parsing + pptx builders + diagram renderer
+docs/                 # dashboard screenshots + original SIH26054 dossiers and template
 ```
 
 Module dependencies (dotted = optional / on-demand):
@@ -503,6 +518,7 @@ flowchart TB
 One-command interface via the [Makefile](Makefile):
 
 ```bash
+git clone https://github.com/Aqwerty321/aerodelta && cd aerodelta
 make install      # uv sync + npm install
 make data         # regenerate dashboard JSON (run · validation · robustness · edge · fleet)
 make api          # live streaming API   → http://127.0.0.1:8008
@@ -562,6 +578,25 @@ flowchart LR
 | **Thermal** | FNO surrogate of the 2-D cylinder-head heat field (hot-spot resolves as cooling degrades) |
 | **Edge** | per-sample twin latency + ONNX core export |
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/aerodelta-live.png" alt="Overview, healthy cruise"/><br/><sub><b>Overview · healthy.</b> Twin synchronized, verdict <i>Continue Mission</i>.</sub></td>
+    <td width="50%"><img src="docs/screenshots/aerodelta-diagnostics.png" alt="Diagnostics tab"/><br/><sub><b>Diagnostics.</b> Signature scores isolate cooling degradation; CUSUM fires before the red-line (427 s lead).</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/aerodelta-prognostics.png" alt="Prognostics tab"/><br/><sub><b>Prognostics.</b> Gamma first-passage RUL band with mission margin.</sub></td>
+    <td><img src="docs/screenshots/aerodelta-misfire-prognostics.png" alt="Misfire prognostics"/><br/><sub><b>Misfire.</b> An abrupt event, not wear, so RUL is honestly reported as n/a.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/aerodelta-replay.png" alt="Replay tab"/><br/><sub><b>Replay.</b> Scrub any exported run with its event timeline and outcome.</sub></td>
+    <td><img src="docs/screenshots/aerodelta-validation.png" alt="Validation tab"/><br/><sub><b>Validation.</b> 36 held-out runs, confusion matrix and detection latency.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/aerodelta-injector.png" alt="Injector restriction"/><br/><sub><b>Injector restriction.</b> EGT-led signature, slower to confirm.</sub></td>
+    <td><img src="docs/screenshots/aerodelta-sensordrift.png" alt="Sensor drift"/><br/><sub><b>Sensor drift.</b> Median-combined CHT rejects a single drifting sensor.</sub></td>
+  </tr>
+</table>
+
 ---
 
 ## 14 · API Reference
@@ -601,6 +636,13 @@ FastAPI app in [`server/app.py`](server/app.py):
 > **not** DRDO data and **not** a field trial. The system **never actuates** the engine; it only informs the crew.
 > Claims are deliberately scoped to what the method can defend on paper: clean fault separation, calibrated
 > uncertainty, early-warning *mechanism*, and edge feasibility. The working hardware demo is the **second SIH round**.
+
+---
+
+## Author
+
+**Aaditya Soni** · B.Tech Data Science &amp; AI, IIIT Naya Raipur
+[GitHub](https://github.com/Aqwerty321) · [LinkedIn](https://www.linkedin.com/in/aaditya-soni-142b0a380) · [aadityasoni2020@gmail.com](mailto:aadityasoni2020@gmail.com)
 
 <div align="center">
 
